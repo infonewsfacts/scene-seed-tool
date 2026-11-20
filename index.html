@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scene Seed Tool (English)</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1c1b19;--mu:#6b6a66;--ac:#c2410c;--bd:#e2e0da;--ac2:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16150f;--card:#211f19;--tx:#f1efe8;--mu:#a09d92;--ac:#fb923c;--bd:#38352c;--ac2:#1c1b19;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16150f;--card:#211f19;--tx:#f1efe8;--mu:#a09d92;--ac:#fb923c;--bd:#38352c;--ac2:#1c1b19;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+main{max-width:760px;margin:0 auto;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+h1{font-size:1.25rem;margin:4px 0}
+p.s{color:var(--mu);font-size:.9rem;margin:0 0 14px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:.85rem;color:var(--mu);margin-bottom:6px}
+textarea,input[type=text],select{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:10px;font:inherit}
+textarea#out{min-height:380px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem}
+.two{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-top:10px}
+@media(max-width:560px){.two{grid-template-columns:1fr 1fr}.two>div:first-child{grid-column:1/-1}}
+.ck{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;margin-top:12px}
+@media(max-width:560px){.ck{grid-template-columns:1fr}}
+.ck label{display:flex;gap:8px;align-items:flex-start;color:var(--tx);font-size:.88rem;margin:4px 0;cursor:pointer}
+.ck input{margin-top:4px}
+.r{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{background:var(--ac);color:var(--ac2);border:0;border-radius:8px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer;flex:1;min-width:120px}
+button.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button.sm{padding:6px 10px;min-width:0;flex:none;font-size:.8rem}
+button[aria-pressed="true"].g{border-color:var(--ac);color:var(--ac)}
+button:focus-visible,summary:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.m{font-size:.8rem;color:var(--mu);margin-top:8px;word-break:break-all}
+.tabs{display:flex;gap:8px;margin-bottom:10px}
+.tabs button{flex:none;min-width:90px}
+.card{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;font-size:.88rem}
+dt{color:var(--mu)}dd{margin:0}
+details.c summary{cursor:pointer;font-weight:600}
+details.c[open] summary{margin-bottom:10px}
+.hr{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--bd);padding:8px 0;flex-wrap:wrap}
+.hi{min-width:0;flex:1 1 220px;display:flex;flex-direction:column}
+.hi b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;word-break:break-all}
+.hb{display:flex;gap:6px}
+#pl>div{margin-bottom:10px}
+#pl textarea{font-size:.85rem}
+.chk{display:flex;gap:7px;align-items:center;margin:0;cursor:pointer}
+.chk b{color:var(--tx)}
+.card.off{opacity:.45}
+#hs{margin-bottom:8px}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><div><h1>Scene Seed Tool (English)</h1>
+<p class="s">Every click builds a new seed from the current year, month, day, hour, minute, second and millisecond, then picks different constraints from it. The same seed always gives the same result.</p></div>
+<button class="g sm" id="th" type="button">Theme: Auto</button></div>
+
+<div class="c">
+<label for="t">Blog title (optional, added to the output)</label>
+<textarea id="t" rows="2" placeholder="Type the blog title here"></textarea>
+<div class="two">
+<div><label for="ms">Replay an old seed (optional)</label><input type="text" id="ms" placeholder="e.g. 20261120143752123" autocomplete="off"></div>
+<div><label for="n">Options</label><select id="n"></select></div>
+<div><label for="fm">Output format</label><select id="fm"><option value="text">Plain text</option><option value="md">Markdown</option><option value="json">JSON</option></select></div>
+<div><label for="sm">Scene mode</label><select id="sm"><option value="tf">Title-first (AI decides the scene)</option><option value="classic">Classic (tool picks location and hook)</option></select></div>
+<div><label for="om">Outfit colours</label><select id="om"><option value="match">Match scene palette</option><option value="contrast">Contrast accent</option><option value="free">Free combinations</option></select></div>
+</div>
+<div class="ck">
+<label><input type="checkbox" id="co"> Category-only mode (broad categories and keys only; the AI invents the specifics)</label>
+<label><input type="checkbox" id="nr"> Avoid repeats (skips locations and hooks already used since this page opened)</label>
+<label><input type="checkbox" id="s2" checked> Include Step 2 constraints</label>
+<label><input type="checkbox" id="dg" checked> Include wildcard seed digits</label>
+<label><input type="checkbox" id="bm" checked> Different story moment for each option (title-first mode)</label>
+<label><input type="checkbox" id="oe" checked> Include character outfits (dress, colour, pattern)</label>
+<label><input type="checkbox" id="ac"> Copy automatically after generating</label>
+</div>
+<div class="r"><button id="go" type="button">Generate new seed</button><button class="g" id="rp" type="button">Replay seed</button><button class="g" id="cp" type="button">Copy</button><button class="g" id="dl" type="button">Download</button></div>
+<div class="m" id="meta" aria-live="polite"></div>
+</div>
+
+<div class="tabs" role="group" aria-label="View">
+<button class="g" id="tOut" type="button" aria-pressed="true">Output</button>
+<button class="g" id="tCards" type="button" aria-pressed="false">Cards</button>
+</div>
+<div class="c" id="pOut"><textarea id="out" readonly aria-label="Generated output"></textarea></div>
+<div id="pCards" hidden></div>
+
+<details class="c"><summary>History <span id="hc"></span></summary>
+<input type="text" id="hs" placeholder="Search by seed or title" aria-label="Search history" autocomplete="off">
+<div id="hl"></div>
+<div class="r"><button class="g sm" id="hx" type="button">Clear unstarred</button></div>
+</details>
+
+<details class="c"><summary>Customize pools</summary>
+<p class="m">Add your own items to any pool, one per line. They are saved in this browser. Replaying an old seed after changing a pool can give a different result.</p>
+<div id="pl"></div>
+<div class="r"><button id="ps" type="button">Save pools</button><button class="g" id="pr" type="button">Remove my items</button></div>
+</details>
+
+<details class="c"><summary>Prompt wording</summary>
+<p class="m">Change the instruction text shown in the plain text and Markdown output. Leave a box empty to go back to the original wording.</p>
+<label for="w1">Step 1 instruction</label><textarea id="w1" rows="2"></textarea>
+<label for="w2" style="margin-top:10px">Step 2 instruction</label><textarea id="w2" rows="2"></textarea>
+<label for="w3" style="margin-top:10px">Outfit instruction</label><textarea id="w3" rows="2"></textarea>
+<label for="w4" style="margin-top:10px">Title-first instruction</label><textarea id="w4" rows="3"></textarea>
+<div class="r"><button id="ws" type="button">Save wording</button><button class="g" id="wr" type="button">Reset wording</button></div>
+</details>
+
+<details class="c"><summary>Backup</summary>
+<p class="m">Save your history, pools and wording to a file, or load them back here or on another device.</p>
+<div class="r"><button id="bx" type="button">Export backup</button><button class="g" id="bi" type="button">Import backup</button></div>
+<input type="file" id="bf" accept="application/json,.json" hidden>
+<div class="m" id="bm" aria-live="polite"></div>
+</details>
+</main>
+<script>
+var D={
+loc:["living room","kitchen","edge of a bed","cafe corner","inside a parked car","office cubicle","office pantry","busy city sidewalk","airport gate","train or metro platform","park bench","building rooftop","elevator or hallway","mall escalator","bookstore aisle","restaurant table","balcony","stairwell","parking lot","bus stop","hospital waiting area","outside a gym","library","garden gate","outside a corner shop","bridge or riverside path","hotel lobby","roadside near a fuel station","outside a school or college gate","garage","terrace garden","shopping aisle","quiet cinema lobby","small-town lane","highway roadside eatery","beach or lakeside","hallway behind the dining room","laundry or utility room","back seat of a cab","side corner of a wedding hall"],
+tm:["early morning","morning sunlight","midday","late afternoon","golden hour","evening","blue hour","night under streetlights","late night","just after rain","foggy morning","bright harsh-sun day"],
+sh:["extreme close-up","close-up","medium shot","wide shot","over-the-shoulder","object-only shot","reflection shot","low angle","high angle","through-the-glass shot","silhouette","foreground-blur shot","profile shot","back view"],
+hk:["an unfinished task or a hand stopping","a half-said sentence or a held-back reaction","an empty space or a left-behind item","a door or path that is only partly open","someone turning away or pausing","something hidden or tucked away","handing over or receiving something that stalls","a small noticed detail","a step forward or a step back","waiting for an answer","a half-opened package or half-finished item","a signal that was never sent","distance between two people","an old memento in hand","someone watching while the other does not see","pressure from time or a schedule","freezing at a sound or a presence","arriving at the wrong moment","writing or making something and stopping","a third person or a hint of one"],
+li:["soft window light","overhead warm lamp","yellow streetlight","setting sun from behind","cool blue ambient","faint screen glow (nothing readable)","soft neon reflection","flat tube-light glow","small candle-like flame","soft light diffused through clouds","car headlight glow","hard side light"],
+ln:["24mm wide","28mm","35mm","50mm","85mm portrait","100mm macro-style","35mm with a slight tilted angle"],
+pa:["warm amber and muted teal","soft grey and dusty yellow","deep blue and dim orange","earthy brown and sage","cool silver and faint red","dusty rose and charcoal","pale green and cream","navy and honey","muted purple and warm beige","faded olive and rust"],
+ly:["blurred foreground object, subject behind","subject centered, framed by objects on both sides","a layer of glass or reflection","deep depth with a far background","tight frame with little background","diagonal composition","symmetrical frame","rule of thirds, subject off to one side"],
+op:["start the prompt with the location","start the prompt with the light","start the prompt with an object","start the prompt with the emotion","start the prompt with the camera angle","start the prompt with the time of day"],
+wc:["a small object that feels part of the story","a minor activity happening in the background","an unusual quirk of weather or light","a texture or surface that catches the eye","a subtle body-language detail","a small clothing or accessory detail","a hint of sound or air movement"],
+lc:["inside a home","outer part of a home","a place of work","travel or transit","a place to eat or drink","a place to shop","nature or open space","a public or civic place","a private or unusual place"],
+hc:["unfinished action","unfinished conversation","unfinished object","unfinished path","unfinished glance","waiting","distance","memory","time pressure"]};
+var PN={loc:"Locations",tm:"Times of day",sh:"Camera shots",hk:"Hook ideas",li:"Lighting",ln:"Lenses",pa:"Palettes",ly:"Layering",op:"Openings",wc:"Wildcards",lc:"Location categories",hc:"Hook families",od:"Outfit items (added to every location)",ol:"Outfit colour combinations",pt:"Outfit patterns",bt:"Story moments (title-first mode)",of:"Outfit style families (category-only mode)"};
+D.od=[];
+D.bt=["the moment just before the situation starts","the situation at its peak","the quiet moment right after","a small detail that shows the situation","a reaction or a hesitation","the aftermath, with something left behind","a small silent turning point","an ordinary moment that hides the problem","an unexpected interruption","a private moment nobody sees","an early sign that something is off","a moment of effort to hold things together"];
+D.ol=["navy and cream","olive green and tan","charcoal and white","burgundy and black","camel and ivory","forest green and beige","denim blue and white","dusty pink and grey","mustard and navy","black and white","brown and cream","sage green and white","rust and denim blue","lavender and grey","teal and sand","maroon and cream","grey and powder blue","khaki and navy","plum and charcoal","coral and denim blue"];
+D.pt=["plain solid","fine stripes","small checks","ribbed or knit texture","tonal colour-blocking","small polka dots","soft herringbone","oversized plaid","small floral print","plain with contrast stitching","washed or faded finish","corduroy texture","denim wash","subtle houndstooth"];
+D.of=["relaxed home wear","smart casual","tailored formal","sporty or athleisure","layered outerwear","vintage or statement look"];
+D.oc=["a two-tone combination","one tonal colour family","a neutral base with one bold accent","a soft pastel pairing","an earthy muted pairing"];
+var ON=["black","white","charcoal","cream","denim blue","heather grey","camel","navy"];
+var OA=["mustard yellow","burgundy","forest green","royal blue","rust orange","lavender","mint green","coral","teal","plum","dusty pink","olive green"];
+var OD={
+"inside a home":["oversized knit sweater and soft joggers","plain tee and lounge shorts","flannel pyjama set","hoodie and sweatpants","cotton bathrobe over a tee","long-sleeve henley and lounge pants","cardigan over a tank top and leggings","old college sweatshirt and track pants","soft waffle-knit set"],
+"outer part of a home":["casual tee and denim shorts","denim jacket over a plain tee and jeans","light hoodie and chinos","button-up shirt with rolled sleeves and jeans","windbreaker and joggers","overshirt and work trousers","cardigan, tee and slim jeans","puffer vest over a long-sleeve tee"],
+"a place of work":["tailored blazer and trousers","crisp button-down shirt and chinos","knit sweater over a collared shirt","shirt and tailored vest","polo and slacks","turtleneck and straight trousers","rolled-sleeve shirt with a loosened tie","midi dress with a blazer","cardigan over a blouse or shirt with slacks"],
+"travel or transit":["trench coat over a sweater and jeans","bomber jacket and slim trousers","oversized hoodie and cargo pants","zip hoodie and joggers","wool overcoat and scarf","puffer jacket and jeans","windbreaker and a crossbody bag","knit cardigan and comfortable sneakers"],
+"a place to eat or drink":["smart casual shirt and dark jeans","knit sweater and tailored trousers or a skirt","leather jacket over a plain tee","wrap dress or button-down with a light jacket","blazer over a tee and jeans","fitted turtleneck and tailored pants","denim shirt and chinos","cozy cardigan and midi skirt or trousers"],
+"a place to shop":["casual tee and straight-leg jeans","oversized shirt and biker shorts","sweatshirt and wide-leg trousers","puffer vest over a hoodie","striped tee and denim jacket","polo and relaxed chinos","long coat and sneakers","cropped jacket and high-waist jeans"],
+"nature or open space":["athleisure set","light jacket and joggers","windbreaker and trail sneakers","fleece pullover and leggings","linen shirt and shorts","tee and hiking trousers","oversized cardigan and jeans","rain jacket and boots","denim jacket over a tee and shorts"],
+"a public or civic place":["hoodie and jeans","long coat and scarf","sweatshirt and chinos","collared shirt and cardigan","parka and jeans","bomber jacket and cargo pants","knit vest over a shirt","trench coat and slacks","denim-on-denim casual look"],
+"a private or unusual place":["all-black turtleneck and trousers","vintage oversized blazer and tee","silk shirt and dark trousers","long cardigan over a slip dress or tee","leather jacket and dark jeans","dark hoodie and tapered pants","satin shirt and tailored trousers","monochrome knit set"],
+"an event or formal occasion":["tailored suit and dress shirt","cocktail dress or dressy shirt with trousers","velvet blazer and slim trousers","satin midi dress or silk shirt with trousers","formal waistcoat and shirt","jumpsuit with a statement jacket","dark three-piece suit","evening dress or a tuxedo-style jacket"]};
+var GN={H:"inside a home",O:"outer part of a home",W:"a place of work",T:"travel or transit",E:"a place to eat or drink",S:"a place to shop",N:"nature or open space",C:"a public or civic place",V:"a private or unusual place",F:"an event or formal occasion"};
+var LGS={H:["living room","kitchen","edge of a bed","hallway behind the dining room","laundry or utility room"],O:["balcony","garden gate","garage","terrace garden"],W:["office cubicle","office pantry"],T:["inside a parked car","airport gate","train or metro platform","bus stop","hotel lobby","roadside near a fuel station","back seat of a cab"],E:["cafe corner","restaurant table","highway roadside eatery"],S:["mall escalator","bookstore aisle","outside a corner shop","shopping aisle"],N:["park bench","outside a gym","bridge or riverside path","beach or lakeside"],C:["busy city sidewalk","elevator or hallway","stairwell","parking lot","hospital waiting area","library","outside a school or college gate","quiet cinema lobby","small-town lane"],V:["building rooftop"],F:["side corner of a wedding hall"]};
+var LG={};for(var gk in LGS)LGS[gk].forEach(function(l){LG[l]=GN[gk]});
+
+function $(i){return document.getElementById(i)}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function hash(s){var h=1779033703^s.length;for(var i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return(h^h>>>16)>>>0}
+function mk(a){return function(){a|=0;a=a+1831565813|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuf(arr,r){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1));var x=a[i];a[i]=a[j];a[j]=x}return a}
+function p2(n){return(n<10?"0":"")+n}
+function tkey(){var n=new Date();return""+n.getFullYear()+p2(n.getMonth()+1)+p2(n.getDate())+p2(n.getHours())+p2(n.getMinutes())+p2(n.getSeconds())+("00"+n.getMilliseconds()).slice(-3)}
+
+var X=ls("ss_pools")||{},HIST=ls("ss_hist")||[],PF=ls("ss_prefs")||{},ST=null,used={loc:{},hk:{}};
+var WD0={s1:"follow these for each option, but build every scene from the blog title's own situation",s2:"use in the image prompt after I pick a scene",s3:"adapt each outfit to the character's gender and age from the blog title, keep every look Western and realistic, and show no readable text or logos",s4:"you decide the scene for each option from the blog title: the location, what is happening, the emotion, and whether one or two characters appear. Every scene must clearly show the title's own situation. Use only the fixed constraints below, and if one truly conflicts with the title, change it as little as possible"},WD=Object.assign({},WD0,ls("ss_words")||{});
+function cap(x){return x.charAt(0).toUpperCase()+x.slice(1)}
+function vis(st){return st.opts.filter(function(q){return!st.skip[q.n]})}
+function P(k){return D[k].concat(X[k]||[])}
+function pref(a,u){return a.filter(function(x){return!u[x]}).concat(a.filter(function(x){return u[x]}))}
+
+function mkOutfits(key,st,mode){
+ var r=mk(hash(key+"|outfit")),pal=st.s2.pal.toLowerCase(),co=st.co,cols=pal.split(" and ");
+ var fam=shuf(P("of"),r),pats=shuf(P("pt"),r),combos=shuf(P("ol"),r),dirs=shuf(P("oc"),r),neu=shuf(ON,r),acc=shuf(OA,r),usedD={};
+ function k(){return("000"+Math.floor(r()*10000)).slice(-4)}
+ st.om=mode;
+ st.opts.forEach(function(q,i){
+  var cnt=q.people,g=co?q.loc:(LG[q.loc]||GN.C),f=[],j;
+  if(co){
+   for(j=0;j<cnt;j++)f.push(fam[(i*2+j)%fam.length]);
+   q.fit=f;q.fk=k();
+   q.fcol=mode==="match"?"colours taken from the scene palette":mode==="contrast"?"a neutral base with one accent that differs from the scene palette":dirs[i%dirs.length];
+   q.fck=k();return}
+  var pool,pick=[];
+  if(!st.tf){pool=shuf((OD[g]||OD[GN.C]).concat(P("od")),r);pick=pool.filter(function(x){return!usedD[x]});if(pick.length<cnt){usedD={};pick=pool}}
+  for(j=0;j<cnt;j++){if(!st.tf)usedD[pick[j]]=1;var c;
+   if(mode==="match"){c=cols[(i+j)%cols.length]+(cols.length>1?" with a touch of "+cols[(i+j+1)%cols.length]:"")}
+   else if(mode==="contrast"){var ok=acc.filter(function(x){return pal.indexOf(x.split(" ").pop())<0}),A=ok.length?ok:acc;c=neu[(i*2+j)%neu.length]+" with "+A[(i*2+j)%A.length]+" accents"}
+   else c=combos[(i*2+j)%combos.length];
+   f.push({d:st.tf?"":pick[j],c:c,p:pats[(i*2+j)%pats.length]})}
+  q.fit=f})}
+function ofs(q,co){
+ var o="",L="AB";
+ if(co)return" | outfit style="+q.fit.map(function(x,j){return(q.fit.length>1?L[j]+": ":"")+x}).join(" ; ")+" (key "+q.fk+") | outfit colour="+q.fcol+" (key "+q.fck+")";
+ q.fit.forEach(function(x,j){var lb=q.fit.length>1?" "+L[j]:"";o+=x.d?" | outfit"+lb+"="+x.d+" in "+x.c+", "+x.p:" | outfit"+lb+" colour="+x.c+" ; pattern="+x.p});
+ return o}
+function onote(st){
+ var m=st.co?"":({match:"Outfit colours are taken from the scene palette. ",contrast:"Outfit colours use a neutral base with an accent that differs from the scene palette. ",free:"Outfit colours are free combinations chosen for each character. "}[st.om]||"");
+ return m+(st.tf?"Use only as many outfits as there are characters in your scene, and choose each garment yourself so it suits the scene. ":"")+cap(WD.s3)+"."}
+function addOf(q,rows){
+ if(!q.fit||!$("oe").checked)return rows;
+ if(ST.co)rows.push(["Outfit style",q.fit.join(" / ")+" ("+q.fk+")"],["Outfit colour",q.fcol+" ("+q.fck+")"]);
+ else q.fit.forEach(function(x,j){rows.push(["Outfit"+(q.fit.length>1?" "+"AB"[j]:""),(x.d?x.d+" in ":"")+x.c+", "+x.p])});
+ return rows}
+function BM(){return $("bm").checked}
+function tfline(q){return"Option "+q.n+": time="+q.time+" | shot="+q.shot+(BM()&&q.beat?" | story moment="+q.beat:"")+" | wildcard="+q.wild+" (key "+q.wk+")"}
+function genTF(key,n){
+ var r=mk(hash(key+"|tf")),T=shuf(P("tm"),r),S=shuf(P("sh"),r),W=shuf(P("wc"),r),B=shuf(P("bt"),r),i,o=[];
+ function k(){return("000"+Math.floor(r()*10000)).slice(-4)}
+ for(i=0;i<n;i++)o.push({n:i+1,tf:true,people:2,time:T[i%T.length],shot:S[i%S.length],beat:B[i%B.length],wild:W[i%W.length],wk:k()});
+ var l2=shuf(P("li"),r),n2=shuf(P("ln"),r),p3=shuf(P("pa"),r),y2=shuf(P("ly"),r),o2=shuf(P("op"),r);
+ var s2={light:l2[0],lens:n2[0],pal:p3[0],lay:y2[0],open:o2[0]};
+ var dg=k()+k()+k()+"-"+k()+k()+k();
+ var st={key:key,n:n,co:false,tf:true,opts:o,s2:s2,dg:dg,skip:{}};mkOutfits(key,st,$("om").value);return st}
+function gen(key,n,co){
+ var r=mk(hash(key)),nr=$("nr").checked;
+ var L=shuf(P("loc"),r),T=shuf(P("tm"),r),S=shuf(P("sh"),r),H=shuf(P("hk"),r),i;
+ var pp=[];for(i=0;i<n;i++)pp.push(i<4?1:i<8?2:(r()<.5?1:2));pp=shuf(pp,r);
+ var W=shuf(P("wc"),r),LC=shuf(P("lc"),r),HC=shuf(P("hc"),r);
+ if(nr){L=pref(L,used.loc);H=pref(H,used.hk)}
+ function k(){return("000"+Math.floor(r()*10000)).slice(-4)}
+ var o=[];
+ for(i=0;i<n;i++){var q={n:i+1,people:pp[i]};
+  if(co){q.loc=LC[i%LC.length];q.lk=k();q.tk=k();q.sk=k();q.hook=HC[i%HC.length];q.hk=k()}
+  else{q.loc=L[i%L.length];q.time=T[i%T.length];q.shot=S[i%S.length];q.hook=H[i%H.length]}
+  q.wild=W[i%W.length];q.wk=k();o.push(q)}
+ var l2=shuf(P("li"),r),n2=shuf(P("ln"),r),p3=shuf(P("pa"),r),y2=shuf(P("ly"),r),o2=shuf(P("op"),r);
+ var s2={light:l2[0],lens:n2[0],pal:p3[0],lay:y2[0],open:o2[0]};
+ if(co)s2.keys=[k(),k(),k()];
+ var dg=k()+k()+k()+"-"+k()+k()+k();
+ if(nr&&!co){o.forEach(function(q){used.loc[q.loc]=1;used.hk[q.hook]=1});
+  if(Object.keys(used.loc).length>=P("loc").length)used.loc={};
+  if(Object.keys(used.hk).length>=P("hk").length)used.hk={}}
+ var st={key:key,n:n,co:co,opts:o,s2:s2,dg:dg,skip:{}};mkOutfits(key,st,$("om").value);return st
+}
+
+function line(q,co){return line0(q,co)+(q.fit&&$("oe").checked?ofs(q,co):"")}
+function line0(q,co){if(q.tf)return tfline(q);
+ return co?"Option "+q.n+": location category="+q.loc+" (key "+q.lk+") | time=any time of day (key "+q.tk+") | shot=any fresh camera shot (key "+q.sk+") | people="+q.people+" | hook family="+q.hook+" (key "+q.hk+") | wildcard="+q.wild+" (key "+q.wk+")"
+ :"Option "+q.n+": location="+q.loc+" | time="+q.time+" | shot="+q.shot+" | people="+q.people+" | hook family="+q.hook+" | wildcard="+q.wild+" (key "+q.wk+")"}
+function s2line(s){return"lighting="+s.light+" | lens="+s.lens+" | palette="+s.pal+" | layering="+s.lay+" | opening="+s.open}
+function fText(st,t){
+ var o="TITLE: "+(t||"(type your title here)")+"\nSEED: "+st.key+"\n\n"+(st.tf?"STEP 1 TITLE-FIRST ("+WD.s4+"). FIXED CONSTRAINTS FOR EACH OPTION:":"STEP 1 CONSTRAINTS ("+WD.s1+"):")+"\n";
+ vis(st).forEach(function(q){o+="TITLE: "+(t||"(type your title here)")+"\n"+line(q,st.co)+"\n\n"});
+ if($("oe").checked)o+="\nOUTFIT NOTE: "+onote(st)+"\n";
+ if($("s2").checked){o+="\nSTEP 2 CONSTRAINTS ("+WD.s2+"):\n"+s2line(st.s2)+"\n";
+  if(st.co)o+="(Category-only mode: the Step 2 values above are only directions; invent the specifics. Keys: "+st.s2.keys.join(" ")+")\n"}
+ if($("dg").checked)o+="\nWILDCARD SEED DIGITS: "+st.dg+"\n";
+ return o}
+function fMd(st,t){
+ var o="# "+(t||"(type your title here)")+"\n\n**Seed:** `"+st.key+"`\n\n"+(st.tf?"## Step 1 (title-first)\n\n"+cap(WD.s4)+". Fixed constraints for each option:\n\n":"## Step 1 constraints\n\n"+cap(WD.s1)+".\n\n");
+ vis(st).forEach(function(q){o+="- **TITLE:** "+(t||"(type your title here)")+"\n  "+line(q,st.co)+"\n"});
+ if($("oe").checked)o+="\n**Outfit note:** "+onote(st)+"\n";
+ if($("s2").checked){o+="\n## Step 2 constraints\n\n"+cap(WD.s2)+".\n\n- lighting: "+st.s2.light+"\n- lens: "+st.s2.lens+"\n- palette: "+st.s2.pal+"\n- layering: "+st.s2.lay+"\n- opening: "+st.s2.open+"\n";
+  if(st.co)o+="- keys: "+st.s2.keys.join(" ")+"\n"}
+ if($("dg").checked)o+="\n**Wildcard seed digits:** "+st.dg+"\n";
+ return o}
+function fJson(st,t){
+ var d={title:t,seed:st.key,mode:st.tf?"title-first":st.co?"category-only":"full",step1_options:vis(st).map(function(q){
+  return q.tf?{option:q.n,time:q.time,shot:q.shot,story_moment:q.beat,wildcard:q.wild,wildcard_key:q.wk}:st.co?{option:q.n,location_category:q.loc,location_key:q.lk,time_key:q.tk,shot_key:q.sk,people:q.people,hook_family:q.hook,hook_key:q.hk,wildcard:q.wild,wildcard_key:q.wk}
+  :{option:q.n,location:q.loc,time:q.time,shot:q.shot,people:q.people,hook_family:q.hook,wildcard:q.wild,wildcard_key:q.wk}})};
+ d.step1_options=d.step1_options.map(function(x){return Object.assign({title:t},x)});
+ if($("oe").checked){vis(st).forEach(function(q,i){d.step1_options[i].outfits=st.co?{style:q.fit,style_key:q.fk,colour_direction:q.fcol,colour_key:q.fck}:q.fit.map(function(x){return st.tf?{colour:x.c,pattern:x.p}:{dress:x.d,colour:x.c,pattern:x.p}})});d.outfit_note=onote(st)}
+ if($("s2").checked)d.step2={lighting:st.s2.light,lens:st.s2.lens,palette:st.s2.pal,layering:st.s2.lay,opening:st.s2.open,keys:st.s2.keys||[]};
+ if($("dg").checked)d.wildcard_seed_digits=st.dg;
+ return JSON.stringify(d,null,2)}
+function text(){var t=$("t").value.trim(),f=$("fm").value;return f==="json"?fJson(ST,t):f==="md"?fMd(ST,t):fText(ST,t)}
+
+function cp(txt,b){
+ var l=b.dataset.l||b.textContent;b.dataset.l=l;
+ var done=function(){b.textContent="Copied";setTimeout(function(){b.textContent=l},1400)};
+ var fb=function(){var a=el("textarea");a.value=txt;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e){}a.remove();done()};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,fb);else fb()}
+
+function cards(){
+ var b=$("pCards");b.textContent="";b.appendChild(el("p","m","Untick a card to leave that option out of the output."));
+ function card(h,rows,copyText,n){var c=el("div","card"),hd=el("div","ch");
+  if(n)rows.unshift(["Title",$("t").value.trim()||"(type your title here)"]);
+  if(n){var lb=el("label","chk"),cb=el("input");cb.type="checkbox";cb.checked=!ST.skip[n];cb.setAttribute("aria-label","Include "+h+" in the output");
+   cb.onchange=function(){if(cb.checked)delete ST.skip[n];else ST.skip[n]=1;c.classList.toggle("off",!cb.checked);$("out").value=text();render0()};
+   lb.appendChild(cb);lb.appendChild(el("b",null,h));hd.appendChild(lb);c.classList.toggle("off",!!ST.skip[n])}
+  else hd.appendChild(el("b",null,h));
+  if(copyText){var x=el("button","g sm","Copy");x.type="button";x.onclick=function(){cp(copyText,x)};hd.appendChild(x)}
+  c.appendChild(hd);var dl=el("dl");rows.forEach(function(p){dl.appendChild(el("dt",null,p[0]));dl.appendChild(el("dd",null,p[1]))});c.appendChild(dl);b.appendChild(c)}
+ ST.opts.forEach(function(q){
+  card("Option "+q.n,addOf(q,q.tf?[["Time",q.time],["Shot",q.shot]].concat(BM()?[["Story moment",q.beat]]:[],[["Wildcard",q.wild+" ("+q.wk+")"]]):ST.co?[["Location category",q.loc+" ("+q.lk+")"],["Time","any time of day ("+q.tk+")"],["Shot","any fresh camera shot ("+q.sk+")"],["People",""+q.people],["Hook family",q.hook+" ("+q.hk+")"],["Wildcard",q.wild+" ("+q.wk+")"]]
+  :[["Location",q.loc],["Time",q.time],["Shot",q.shot],["People",""+q.people],["Hook",q.hook],["Wildcard",q.wild+" ("+q.wk+")"]]),"TITLE: "+($("t").value.trim()||"(type your title here)")+"\n"+line(q,ST.co),q.n)});
+ if($("s2").checked){var r=[["Lighting",ST.s2.light],["Lens",ST.s2.lens],["Palette",ST.s2.pal],["Layering",ST.s2.lay],["Opening",ST.s2.open]];if(ST.co)r.push(["Keys",ST.s2.keys.join(" ")]);card("Step 2",r,s2line(ST.s2))}
+ if($("dg").checked)card("Wildcard seed digits",[["Digits",ST.dg]],ST.dg)}
+
+function render(){
+ if(!ST)return;
+ $("out").value=text();cards();
+ render0()}
+function render0(){var k=Object.keys(ST.skip).length;
+ $("meta").textContent="Seed: "+ST.key+" ("+ST.src+")"+(ST.tf?", title-first":ST.co?", category-only":"")+", "+ST.n+" options"+(k?", "+k+" left out":"")}
+
+function savePrefs(){ls("ss_prefs",{n:$("n").value,fm:$("fm").value,co:$("co").checked,nr:$("nr").checked,s2:$("s2").checked,dg:$("dg").checked,ac:$("ac").checked,oe:$("oe").checked,om:$("om").value,sm:$("sm").value,bm:$("bm").checked,th:PF.th||"auto"})}
+
+function run(forced,src,nohist){
+ var typed=$("ms").value.trim(),key=forced||typed||tkey();
+ ST=$("sm").value==="tf"?genTF(key,+$("n").value):gen(key,+$("n").value,$("co").checked);
+ ST.src=src||(forced||typed?"manual":"from current time");
+ if(!nohist){
+  var old=HIST.filter(function(h){return h.key===key})[0];
+  HIST=HIST.filter(function(h){return h.key!==key});
+  HIST.unshift({key:key,title:$("t").value.trim().slice(0,200),n:ST.n,co:$("co").checked,tf:ST.tf?1:0,t:Date.now(),fav:old?old.fav:0});
+  while(HIST.length>60){var ix=-1;for(var i=HIST.length-1;i>=0;i--)if(!HIST[i].fav){ix=i;break}if(ix<0)break;HIST.splice(ix,1)}
+  ls("ss_hist",HIST);hist()}
+ render()}
+
+function hist(){
+ var b=$("hl");b.textContent="";$("hc").textContent="("+HIST.length+")";
+ if(!HIST.length){b.appendChild(el("p","m","Nothing yet. Every seed you generate is saved here."));return}
+ var qv=$("hs").value.trim().toLowerCase(),list=HIST.filter(function(h){return!qv||h.key.toLowerCase().indexOf(qv)>-1||(h.title||"").toLowerCase().indexOf(qv)>-1});
+ if(!list.length){b.appendChild(el("p","m","No seeds match that search."));return}
+ list.slice().sort(function(a,c){return(c.fav||0)-(a.fav||0)}).forEach(function(h){
+  var row=el("div","hr"),i=el("div","hi");
+  i.appendChild(el("b",null,(h.fav?"\u2605 ":"")+h.key));
+  i.appendChild(el("span","m",(h.title||"No title")+", "+h.n+" options"+(h.tf?", title-first":h.co?", category-only":"")+", "+new Date(h.t).toLocaleString()));
+  var hb=el("div","hb"),a=el("button","g sm","Replay"),s=el("button","g sm",h.fav?"Unstar":"Star"),d=el("button","g sm","Remove");
+  a.type=s.type=d.type="button";
+  a.onclick=function(){$("sm").value=h.tf?"tf":"classic";applyMode();$("n").value=h.n;$("co").checked=!!h.co;if(h.title)$("t").value=h.title;$("ms").value="";savePrefs();run(h.key,"from history");window.scrollTo({top:0,behavior:"smooth"})};
+  s.onclick=function(){h.fav=h.fav?0:1;ls("ss_hist",HIST);hist()};
+  d.onclick=function(){HIST=HIST.filter(function(x){return x!==h});ls("ss_hist",HIST);hist()};
+  hb.appendChild(a);hb.appendChild(s);hb.appendChild(d);row.appendChild(i);row.appendChild(hb);b.appendChild(row)})}
+
+function buildPools(){
+ var b=$("pl");b.textContent="";
+ for(var k in PN){var w=el("div"),lb=el("label",null,PN[k]+" ("+P(k).length+" total, "+D[k].length+" built in)"),ta=el("textarea");
+  ta.id="x_"+k;ta.rows=2;ta.value=(X[k]||[]).join("\n");lb.setAttribute("for","x_"+k);w.appendChild(lb);w.appendChild(ta);b.appendChild(w)}}
+function savePools(){
+ var nx={};
+ for(var k in PN){var seen={},arr=[];D[k].forEach(function(v){seen[v.toLowerCase()]=1});
+  $("x_"+k).value.split("\n").forEach(function(v){v=v.trim();if(v&&!seen[v.toLowerCase()]){seen[v.toLowerCase()]=1;arr.push(v)}});
+  if(arr.length)nx[k]=arr}
+ X=nx;ls("ss_pools",X);buildPools();if(ST)run(ST.key,ST.src,true);
+ $("meta").textContent="Pools saved. Seed "+ST.key+" now uses your updated pools."}
+
+function theme(){
+ var t=PF.th||"auto",h=document.documentElement;
+ if(t==="auto")h.removeAttribute("data-theme");else h.setAttribute("data-theme",t);
+ $("th").textContent="Theme: "+t.charAt(0).toUpperCase()+t.slice(1)}
+
+function setView(v){
+ $("pOut").hidden=v!=="out";$("pCards").hidden=v!=="cards";
+ $("tOut").setAttribute("aria-pressed",v==="out");$("tCards").setAttribute("aria-pressed",v==="cards")}
+
+/* setup */
+(function(){
+ var s=$("n");for(var i=3;i<=12;i++){var o=el("option",null,""+i);o.value=i;s.appendChild(o)}
+ s.value=PF.n||9;
+ if(PF.fm)$("fm").value=PF.fm;
+ $("co").checked=!!PF.co;$("nr").checked=!!PF.nr;
+ $("s2").checked=PF.s2!==false;$("dg").checked=PF.dg!==false;
+ $("ac").checked=!!PF.ac;$("oe").checked=PF.oe!==false;if(PF.om)$("om").value=PF.om;$("sm").value=PF.sm||"tf";$("bm").checked=PF.bm!==false;applyMode();theme();buildPools();wordsUI();hist()})();
+
+$("go").onclick=function(){$("ms").value="";run();if($("ac").checked)cp($("out").value,$("cp"))};
+$("rp").onclick=function(){var v=$("ms").value.trim();if(!v){$("meta").textContent="Type a seed in the replay box first.";$("ms").focus();return}run(v,"manual")};
+$("ms").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();$("rp").click()}});
+["n","co"].forEach(function(id){$(id).onchange=function(){savePrefs();if(ST)run(ST.key,ST.src,true)}});
+["fm","s2","dg","nr","oe","bm"].forEach(function(id){$(id).onchange=function(){savePrefs();render()}});
+$("t").addEventListener("input",render);
+$("cp").onclick=function(){cp($("out").value,this)};
+$("dl").onclick=function(){
+ if(!ST)return;var f=$("fm").value,ext=f==="json"?"json":f==="md"?"md":"txt";
+ var a=el("a");a.href=URL.createObjectURL(new Blob([$("out").value],{type:"text/plain"}));a.download="scene-seed-"+ST.key+"."+ext;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)};
+$("tOut").onclick=function(){setView("out")};
+$("tCards").onclick=function(){setView("cards")};
+$("hx").onclick=function(){HIST=HIST.filter(function(h){return h.fav});ls("ss_hist",HIST);hist()};
+$("ps").onclick=savePools;
+$("pr").onclick=function(){X={};ls("ss_pools",X);buildPools();if(ST)run(ST.key,ST.src,true)};
+$("th").onclick=function(){var o=["auto","light","dark"];PF.th=o[(o.indexOf(PF.th||"auto")+1)%3];theme();savePrefs()};
+function applyMode(){
+ var tf=$("sm").value==="tf";
+ [["co",tf],["nr",tf],["bm",!tf]].forEach(function(x){$(x[0]).disabled=x[1];$(x[0]).parentNode.style.opacity=x[1]?".5":""})}
+$("sm").onchange=function(){savePrefs();applyMode();if(ST)run(ST.key,ST.src,true)};
+$("ac").onchange=savePrefs;
+$("om").onchange=function(){savePrefs();if(ST){mkOutfits(ST.key,ST,$("om").value);render()}};
+$("hs").addEventListener("input",hist);
+function wordsUI(){$("w1").value=WD.s1;$("w2").value=WD.s2;$("w3").value=WD.s3;$("w4").value=WD.s4}
+function oneLine(v){return v.replace(/\s*\n\s*/g," ").trim()}
+$("ws").onclick=function(){WD={s1:oneLine($("w1").value)||WD0.s1,s2:oneLine($("w2").value)||WD0.s2,s3:oneLine($("w3").value)||WD0.s3,s4:oneLine($("w4").value)||WD0.s4};ls("ss_words",WD);wordsUI();render();$("meta").textContent="Wording saved."};
+$("wr").onclick=function(){WD=Object.assign({},WD0);ls("ss_words",WD);wordsUI();render();$("meta").textContent="Original wording restored."};
+$("bx").onclick=function(){
+ var d={app:"scene-seed-tool",v:2,hist:HIST,pools:X,words:WD};
+ var a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:"application/json"}));a.download="scene-seed-backup-"+tkey().slice(0,8)+".json";
+ document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000);$("bm").textContent="Backup downloaded."};
+$("bi").onclick=function(){$("bf").click()};
+$("bf").onchange=function(){
+ var f=this.files[0],inp=this;if(!f)return;var rd=new FileReader();
+ rd.onload=function(){try{
+  var d=JSON.parse(rd.result);if(!d||d.app!=="scene-seed-tool")throw 0;
+  if(Array.isArray(d.hist))HIST=d.hist.filter(function(h){return h&&typeof h.key==="string"}).slice(0,60).map(function(h){return{key:h.key,title:(""+(h.title||"")).slice(0,200),n:+h.n||9,co:!!h.co,tf:h.tf?1:0,t:+h.t||Date.now(),fav:h.fav?1:0}});
+  if(d.pools&&typeof d.pools==="object"){var nx={};for(var k in PN)if(Array.isArray(d.pools[k])){var arr=d.pools[k].filter(function(v){return typeof v==="string"&&v.trim()}).map(function(v){return v.trim()});if(arr.length)nx[k]=arr}X=nx}
+  if(d.words&&typeof d.words==="object")WD={s1:typeof d.words.s1==="string"&&d.words.s1.trim()?oneLine(d.words.s1):WD0.s1,s2:typeof d.words.s2==="string"&&d.words.s2.trim()?oneLine(d.words.s2):WD0.s2,s3:typeof d.words.s3==="string"&&d.words.s3.trim()?oneLine(d.words.s3):WD0.s3,s4:typeof d.words.s4==="string"&&d.words.s4.trim()?oneLine(d.words.s4):WD0.s4};
+  ls("ss_hist",HIST);ls("ss_pools",X);ls("ss_words",WD);buildPools();wordsUI();hist();if(ST)run(ST.key,ST.src,true);
+  $("bm").textContent="Backup loaded: "+HIST.length+" seeds in history."
+ }catch(e){$("bm").textContent="That file is not a valid Scene Seed backup."}
+ inp.value=""};
+ rd.readAsText(f)};
+document.addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();$("go").click()}});
+run();
+</script>
+</body>
+</html>
