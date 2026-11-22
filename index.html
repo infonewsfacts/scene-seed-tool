@@ -64,6 +64,11 @@ details.c[open] summary{margin-bottom:10px}
 <textarea id="t" rows="2" placeholder="Type the blog title here"></textarea>
 <label id="catl" style="margin-top:10px">Story category (pick one after typing the title)</label>
 <div class="chips" id="cats" role="group" aria-labelledby="catl"></div>
+<label for="cs" style="margin-top:10px">Custom scene (optional)</label>
+<textarea id="cs" rows="3" placeholder="Describe your own scene here, e.g. a couple on a rooftop at night, one holding a cup of tea, the other looking away. Leave empty to let the tool decide."></textarea>
+<label for="cm" style="margin-top:10px">How to use the custom scene</label>
+<select id="cm"><option value="all">Use in every option (only time, shot and moment change)</option><option value="first">Use in Option 1 only (other options stay normal)</option><option value="inspire">Use as inspiration (AI may adapt it in every option)</option></select>
+<div class="ck" style="grid-template-columns:1fr"><label><input type="checkbox" id="sc" checked> Also create a situation scene from the title (works only when a custom scene is typed: the AI blends the title's situation into your custom scene)</label></div>
 <div class="two">
 <div><label for="ms">Replay an old seed (optional)</label><input type="text" id="ms" placeholder="e.g. 20261120143752123" autocomplete="off"></div>
 <div><label for="n">Options</label><select id="n"></select></div>
@@ -202,6 +207,7 @@ function onote(st){
  var m=st.co?"":({match:"Outfit colours are taken from the scene palette. ",contrast:"Outfit colours use a neutral base with an accent that differs from the scene palette. ",free:"Outfit colours are free combinations chosen for each character. "}[st.om]||"");
  return m+(st.tf?"Use only as many outfits as there are characters in your scene, and choose each garment yourself so it suits the scene. ":"")+cap(WD.s3)+"."}
 function addOf(q,rows){
+ if(!q.tf&&smoment(q))rows.push(["Story moment",smoment(q)]);
  if(!q.fit||!$("oe").checked)return rows;
  if(ST.co)rows.push(["Outfit style",q.fit.join(" / ")+" ("+q.fk+")"],["Outfit colour",q.fcol+" ("+q.fck+")"]);
  else q.fit.forEach(function(x,j){rows.push(["Outfit"+(q.fit.length>1?" "+"AB"[j]:""),(x.d?x.d+" in ":"")+x.c+", "+x.p])});
@@ -228,7 +234,13 @@ function bpool(){if(!CAT)return P("bt");if(CAT==="mix")return[].concat(P("b1"),P
 function setCat(c){CAT=CATS.some(function(x){return x.k===c})?c:"";var bs=$("cats").children;for(var i=0;i<bs.length;i++)bs[i].setAttribute("aria-pressed",bs[i].dataset.k===CAT?"true":"false")}
 (function(){var w=$("cats");CATS.forEach(function(c){var b=el("button","g sm",c.n);b.type="button";b.dataset.k=c.k;b.onclick=function(){setCat(c.k);savePrefs();$("ms").value="";run(tkey(),"from current time")};w.appendChild(b)});setCat(CAT)})();
 function BM(){return $("bm").checked}
-function tfline(q){return"Option "+q.n+": time="+q.time+" | shot="+q.shot+(BM()&&q.beat?" | story moment="+q.beat:"")+" | wildcard="+q.wild+" (key "+q.wk+")"}
+function csApplies(q){return !!CSC()&&($("cm").value!=="first"||q.n===1)}
+function smoment(q){
+ var b=(BM()&&q.beat)?q.beat:"";
+ if(!csApplies(q))return b;
+ var c=CSC(),base=$("cm").value==="inspire"?"inspired by the custom scene ("+c+")":"inside the custom scene ("+c+")";
+ return base+(b?", showing "+b:"")+", written so it feels realistic and natural, like a real-life moment"}
+function tfline(q){return"Option "+q.n+": time="+q.time+" | shot="+q.shot+(smoment(q)?" | story moment="+smoment(q):"")+" | wildcard="+q.wild+" (key "+q.wk+")"}
 function genTF(key,n){
  var r=mk(hash(key+"|tf")),T=shuf(P("tm"),r),S=shuf(P("sh"),r),W=shuf(P("wc"),r),B0=shuf(P("bt"),r),i,o=[],B;B=CAT?shuf(bpool(),mk(hash(key+"|bt|"+CAT))):B0;
  function k(){return("000"+Math.floor(r()*10000)).slice(-4)}
@@ -259,13 +271,13 @@ function gen(key,n,co){
  var st={key:key,n:n,co:co,opts:o,s2:s2,dg:dg,skip:{}};mkOutfits(key,st,$("om").value);return st
 }
 
-function line(q,co){return line0(q,co)+(q.fit&&$("oe").checked?ofs(q,co):"")}
+function line(q,co){return line0(q,co)+(!q.tf&&smoment(q)?" | story moment="+smoment(q):"")+(q.fit&&$("oe").checked?ofs(q,co):"")}
 function line0(q,co){if(q.tf)return tfline(q);
  return co?"Option "+q.n+": location category="+q.loc+" (key "+q.lk+") | time=any time of day (key "+q.tk+") | shot=any fresh camera shot (key "+q.sk+") | people="+q.people+" | hook family="+q.hook+" (key "+q.hk+") | wildcard="+q.wild+" (key "+q.wk+")"
  :"Option "+q.n+": location="+q.loc+" | time="+q.time+" | shot="+q.shot+" | people="+q.people+" | hook family="+q.hook+" | wildcard="+q.wild+" (key "+q.wk+")"}
 function s2line(s){return"lighting="+s.light+" | lens="+s.lens+" | palette="+s.pal+" | layering="+s.lay+" | opening="+s.open}
 function fText(st,t){
- var o="TITLE: "+(t||"(type your title here)")+"\nSEED: "+st.key+(st.tf&&st.cat?"\nSTORY CATEGORY: "+CATN(st.cat):"")+"\n\n"+(st.tf?"STEP 1 TITLE-FIRST ("+WD.s4+"). FIXED CONSTRAINTS FOR EACH OPTION:":"STEP 1 CONSTRAINTS ("+WD.s1+"):")+"\n";
+ var o="TITLE: "+(t||"(type your title here)")+"\nSEED: "+st.key+(st.tf&&st.cat?"\nSTORY CATEGORY: "+CATN(st.cat):"")+(csText()?"\nCUSTOM SCENE: "+csText():"")+"\n\n"+(st.tf?"STEP 1 TITLE-FIRST ("+WD.s4+"). FIXED CONSTRAINTS FOR EACH OPTION:":"STEP 1 CONSTRAINTS ("+WD.s1+"):")+"\n";
  vis(st).forEach(function(q){o+="TITLE: "+(t||"(type your title here)")+"\n"+line(q,st.co)+"\n\n"});
  if($("oe").checked)o+="\nOUTFIT NOTE: "+onote(st)+"\n";
  if($("s2").checked){o+="\nSTEP 2 CONSTRAINTS ("+WD.s2+"):\n"+s2line(st.s2)+"\n";
@@ -273,7 +285,7 @@ function fText(st,t){
  if($("dg").checked)o+="\nWILDCARD SEED DIGITS: "+st.dg+"\n";
  return o}
 function fMd(st,t){
- var o="# "+(t||"(type your title here)")+"\n\n**Seed:** `"+st.key+"`\n\n"+(st.tf&&st.cat?"**Story category:** "+CATN(st.cat)+"\n\n":"")+(st.tf?"## Step 1 (title-first)\n\n"+cap(WD.s4)+". Fixed constraints for each option:\n\n":"## Step 1 constraints\n\n"+cap(WD.s1)+".\n\n");
+ var o="# "+(t||"(type your title here)")+"\n\n**Seed:** `"+st.key+"`\n\n"+(st.tf&&st.cat?"**Story category:** "+CATN(st.cat)+"\n\n":"")+(csText()?"**Custom scene:** "+csText()+"\n\n":"")+(st.tf?"## Step 1 (title-first)\n\n"+cap(WD.s4)+". Fixed constraints for each option:\n\n":"## Step 1 constraints\n\n"+cap(WD.s1)+".\n\n");
  vis(st).forEach(function(q){o+="- **TITLE:** "+(t||"(type your title here)")+"\n  "+line(q,st.co)+"\n"});
  if($("oe").checked)o+="\n**Outfit note:** "+onote(st)+"\n";
  if($("s2").checked){o+="\n## Step 2 constraints\n\n"+cap(WD.s2)+".\n\n- lighting: "+st.s2.light+"\n- lens: "+st.s2.lens+"\n- palette: "+st.s2.pal+"\n- layering: "+st.s2.lay+"\n- opening: "+st.s2.open+"\n";
@@ -281,14 +293,25 @@ function fMd(st,t){
  if($("dg").checked)o+="\n**Wildcard seed digits:** "+st.dg+"\n";
  return o}
 function fJson(st,t){
- var d={title:t,seed:st.key,story_category:(st.tf&&st.cat?CATN(st.cat):undefined),mode:st.tf?"title-first":st.co?"category-only":"full",step1_options:vis(st).map(function(q){
-  return q.tf?{option:q.n,time:q.time,shot:q.shot,story_moment:q.beat,wildcard:q.wild,wildcard_key:q.wk}:st.co?{option:q.n,location_category:q.loc,location_key:q.lk,time_key:q.tk,shot_key:q.sk,people:q.people,hook_family:q.hook,hook_key:q.hk,wildcard:q.wild,wildcard_key:q.wk}
+ var d={title:t,seed:st.key,story_category:(st.tf&&st.cat?CATN(st.cat):undefined),custom_scene:(CSC()?{text:CSC(),use:$("cm").value,situation_scene:$("sc").checked,instruction:csText()}:undefined),mode:st.tf?"title-first":st.co?"category-only":"full",step1_options:vis(st).map(function(q){
+  return q.tf?{option:q.n,time:q.time,shot:q.shot,story_moment:smoment(q)||undefined,wildcard:q.wild,wildcard_key:q.wk}:st.co?{option:q.n,location_category:q.loc,location_key:q.lk,time_key:q.tk,shot_key:q.sk,people:q.people,hook_family:q.hook,hook_key:q.hk,wildcard:q.wild,wildcard_key:q.wk}
   :{option:q.n,location:q.loc,time:q.time,shot:q.shot,people:q.people,hook_family:q.hook,wildcard:q.wild,wildcard_key:q.wk}})};
  d.step1_options=d.step1_options.map(function(x){return Object.assign({title:t},x)});
+ vis(st).forEach(function(q,i){if(!q.tf&&smoment(q))d.step1_options[i].story_moment=smoment(q)});
  if($("oe").checked){vis(st).forEach(function(q,i){d.step1_options[i].outfits=st.co?{style:q.fit,style_key:q.fk,colour_direction:q.fcol,colour_key:q.fck}:q.fit.map(function(x){return st.tf?{colour:x.c,pattern:x.p}:{dress:x.d,colour:x.c,pattern:x.p}})});d.outfit_note=onote(st)}
  if($("s2").checked)d.step2={lighting:st.s2.light,lens:st.s2.lens,palette:st.s2.pal,layering:st.s2.lay,opening:st.s2.open,keys:st.s2.keys||[]};
  if($("dg").checked)d.wildcard_seed_digits=st.dg;
  return JSON.stringify(d,null,2)}
+function CSC(){return $("cs").value.replace(/\s*\n\s*/g," ").trim()}
+function csLabel(){return{all:"Every option",first:"Option 1 only",inspire:"Inspiration, AI may adapt"}[$("cm").value]||"Every option"}
+function csText(){
+ var c=CSC();if(!c)return"";var m=$("cm").value,tf=ST&&ST.tf;
+ var x=c+". ";
+ if(m==="first")x+="Use this scene for Option 1 only"+(tf?"":", in place of its location and hook family")+". All other options follow the normal rules below.";
+ else if(m==="inspire")x+="Use this as inspiration for every option: keep its core idea and mood, but adapt the details so the options feel different.";
+ else x+="Use this same scene in every option: keep its situation, place and characters"+(tf?"":", in place of each option's location and hook family")+", and let only the other fixed constraints below (time, shot, story moment, wildcard and so on) change from option to option.";
+ if($("sc").checked)x+=" SITUATION SCENE: "+(m==="first"?"For Option 1":"For each option")+", also write a short situation scene (2 to 3 sentences) that combines the blog title's own situation with this custom scene: who is there, what exactly is happening, and the emotion. The title's situation must be clearly visible inside the custom scene, and the image prompt should be built from that situation scene.";
+ return x}
 function text(){var t=$("t").value.trim(),f=$("fm").value;return f==="json"?fJson(ST,t):f==="md"?fMd(ST,t):fText(ST,t)}
 
 function cp(txt,b){
@@ -307,8 +330,9 @@ function cards(){
   else hd.appendChild(el("b",null,h));
   if(copyText){var x=el("button","g sm","Copy");x.type="button";x.onclick=function(){cp(copyText,x)};hd.appendChild(x)}
   c.appendChild(hd);var dl=el("dl");rows.forEach(function(p){dl.appendChild(el("dt",null,p[0]));dl.appendChild(el("dd",null,p[1]))});c.appendChild(dl);b.appendChild(c)}
+ if(CSC())card("Custom scene",[["Scene",CSC()],["Use",csLabel()],["Situation scene",$("sc").checked?"Yes, blended with the title":"No"]],"CUSTOM SCENE: "+csText());
  ST.opts.forEach(function(q){
-  card("Option "+q.n,addOf(q,q.tf?[["Time",q.time],["Shot",q.shot]].concat(BM()?[["Story moment",q.beat]]:[],[["Wildcard",q.wild+" ("+q.wk+")"]]):ST.co?[["Location category",q.loc+" ("+q.lk+")"],["Time","any time of day ("+q.tk+")"],["Shot","any fresh camera shot ("+q.sk+")"],["People",""+q.people],["Hook family",q.hook+" ("+q.hk+")"],["Wildcard",q.wild+" ("+q.wk+")"]]
+  card("Option "+q.n,addOf(q,q.tf?[["Time",q.time],["Shot",q.shot]].concat(smoment(q)?[["Story moment",smoment(q)]]:[],[["Wildcard",q.wild+" ("+q.wk+")"]]):ST.co?[["Location category",q.loc+" ("+q.lk+")"],["Time","any time of day ("+q.tk+")"],["Shot","any fresh camera shot ("+q.sk+")"],["People",""+q.people],["Hook family",q.hook+" ("+q.hk+")"],["Wildcard",q.wild+" ("+q.wk+")"]]
   :[["Location",q.loc],["Time",q.time],["Shot",q.shot],["People",""+q.people],["Hook",q.hook],["Wildcard",q.wild+" ("+q.wk+")"]]),"TITLE: "+($("t").value.trim()||"(type your title here)")+"\n"+line(q,ST.co),q.n)});
  if($("s2").checked){var r=[["Lighting",ST.s2.light],["Lens",ST.s2.lens],["Palette",ST.s2.pal],["Layering",ST.s2.lay],["Opening",ST.s2.open]];if(ST.co)r.push(["Keys",ST.s2.keys.join(" ")]);card("Step 2",r,s2line(ST.s2))}
  if($("dg").checked)card("Wildcard seed digits",[["Digits",ST.dg]],ST.dg)}
@@ -320,7 +344,7 @@ function render(){
 function render0(){var k=Object.keys(ST.skip).length;
  $("meta").textContent="Seed: "+ST.key+" ("+ST.src+")"+(ST.tf?", title-first"+(ST.cat?" ("+CATN(ST.cat)+")":""):ST.co?", category-only":"")+", "+ST.n+" options"+(k?", "+k+" left out":"")}
 
-function savePrefs(){ls("ss_prefs",{n:$("n").value,fm:$("fm").value,co:$("co").checked,nr:$("nr").checked,s2:$("s2").checked,dg:$("dg").checked,ac:$("ac").checked,oe:$("oe").checked,om:$("om").value,sm:$("sm").value,bm:$("bm").checked,cat:CAT,th:PF.th||"auto"})}
+function savePrefs(){ls("ss_prefs",{n:$("n").value,fm:$("fm").value,co:$("co").checked,nr:$("nr").checked,s2:$("s2").checked,dg:$("dg").checked,ac:$("ac").checked,oe:$("oe").checked,om:$("om").value,sm:$("sm").value,bm:$("bm").checked,cm:$("cm").value,sc:$("sc").checked,cat:CAT,th:PF.th||"auto"})}
 
 function run(forced,src,nohist){
  var typed=$("ms").value.trim(),key=forced||typed||tkey();
@@ -378,7 +402,7 @@ function setView(v){
  if(PF.fm)$("fm").value=PF.fm;
  $("co").checked=!!PF.co;$("nr").checked=!!PF.nr;
  $("s2").checked=PF.s2!==false;$("dg").checked=PF.dg!==false;
- $("ac").checked=!!PF.ac;$("oe").checked=PF.oe!==false;if(PF.om)$("om").value=PF.om;$("sm").value=PF.sm||"tf";$("bm").checked=PF.bm!==false;applyMode();theme();buildPools();wordsUI();hist()})();
+ $("ac").checked=!!PF.ac;$("oe").checked=PF.oe!==false;if(PF.om)$("om").value=PF.om;$("sm").value=PF.sm||"tf";$("cm").value=PF.cm||"all";$("sc").checked=PF.sc!==false;$("bm").checked=PF.bm!==false;applyMode();theme();buildPools();wordsUI();hist()})();
 
 $("go").onclick=function(){$("ms").value="";run();if($("ac").checked)cp($("out").value,$("cp"))};
 $("rp").onclick=function(){var v=$("ms").value.trim();if(!v){$("meta").textContent="Type a seed in the replay box first.";$("ms").focus();return}run(v,"manual")};
@@ -386,6 +410,9 @@ $("ms").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefa
 ["n","co"].forEach(function(id){$(id).onchange=function(){savePrefs();if(ST)run(ST.key,ST.src,true)}});
 ["fm","s2","dg","nr","oe","bm"].forEach(function(id){$(id).onchange=function(){savePrefs();render()}});
 $("t").addEventListener("input",render);
+$("cs").addEventListener("input",render);
+$("cm").onchange=function(){savePrefs();render()};
+$("sc").onchange=function(){savePrefs();render()};
 $("cp").onclick=function(){cp($("out").value,this)};
 $("dl").onclick=function(){
  if(!ST)return;var f=$("fm").value,ext=f==="json"?"json":f==="md"?"md":"txt";
