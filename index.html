@@ -51,6 +51,11 @@ details.c[open] summary{margin-bottom:10px}
 .card.off{opacity:.45}
 #hs{margin-bottom:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{flex:none;min-width:0;padding:8px 12px;font-size:.85rem}.chips button[aria-pressed="true"]{background:var(--ac);color:var(--ac2);border-color:var(--ac)}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+@media(max-width:560px){.g3{grid-template-columns:1fr 1fr}}
+.h{font-weight:600;font-size:.95rem;margin-top:16px;border-top:1px solid var(--bd);padding-top:12px}
+.pr{margin-top:10px}.pr b{font-size:.85rem}.pr .g3{margin-top:4px}
+select:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -64,7 +69,18 @@ details.c[open] summary{margin-bottom:10px}
 <textarea id="t" rows="2" placeholder="Type the blog title here"></textarea>
 <label id="catl" style="margin-top:10px">Story category (pick one after typing the title)</label>
 <div class="chips" id="cats" role="group" aria-labelledby="catl"></div>
-<label for="cs" style="margin-top:10px">Custom scene (optional)</label>
+<div class="h">People</div>
+<div class="g3"><div><label for="pc">How many</label><select id="pc"><option value="">Auto</option><option value="1">1 person</option><option value="2">2 people</option><option value="3">3 people</option><option value="mix">Mixed (1 to 3)</option></select></div>
+<div><label for="rel">Relationship</label><select id="rel"></select></div></div>
+<div id="persons"></div>
+<div class="h">Camera</div>
+<div class="g3"><div><label for="cz">Shot size</label><select id="cz"></select></div><div><label for="ca">Angle</label><select id="ca"></select></div><div><label for="cv">View</label><select id="cv"></select></div></div>
+<p class="m" style="word-break:normal">If all three are Auto, one shot comes from the "Camera shots" pool. If you set any one, the tool varies the other two.</p>
+<div class="h">Emotion</div>
+<div class="g3"><div><label for="em">Main emotion</label><select id="em"></select></div><div><label for="ei">Intensity</label><select id="ei"><option value="">Auto</option><option value="subtle">Subtle</option><option value="medium">Medium</option><option value="strong">Strong</option></select></div></div>
+<div class="ck" style="grid-template-columns:1fr"><label><input type="checkbox" id="bl" checked> Add body language for the emotion</label></div>
+<div class="r"><button class="g sm" id="xr" type="button">Reset people, camera and emotion</button></div>
+<label for="cs" style="margin-top:16px">Custom scene (optional)</label>
 <textarea id="cs" rows="3" placeholder="Describe your own scene here, e.g. a couple on a rooftop at night, one holding a cup of tea, the other looking away. Leave empty to let the tool decide."></textarea>
 <label for="cm" style="margin-top:10px">How to use the custom scene</label>
 <select id="cm"><option value="all">Use in every option (only time, shot and moment change)</option><option value="first">Use in Option 1 only (other options stay normal)</option><option value="inspire">Use as inspiration (AI may adapt it in every option)</option></select>
@@ -121,7 +137,7 @@ details.c[open] summary{margin-bottom:10px}
 <p class="m">Save your history, pools and wording to a file, or load them back here or on another device.</p>
 <div class="r"><button id="bx" type="button">Export backup</button><button class="g" id="bi" type="button">Import backup</button></div>
 <input type="file" id="bf" accept="application/json,.json" hidden>
-<div class="m" id="bm" aria-live="polite"></div>
+<div class="m" id="bmsg" aria-live="polite"></div>
 </details>
 </main>
 <script>
@@ -172,11 +188,94 @@ function p2(n){return(n<10?"0":"")+n}
 function tkey(){var n=new Date();return""+n.getFullYear()+p2(n.getMonth()+1)+p2(n.getDate())+p2(n.getHours())+p2(n.getMinutes())+p2(n.getSeconds())+("00"+n.getMilliseconds()).slice(-3)}
 
 var X=ls("ss_pools")||{},HIST=ls("ss_hist")||[],PF=ls("ss_prefs")||{},ST=null,used={loc:{},hk:{}};
-var WD0={s1:"follow these for each option, but build every scene from the blog title's own situation",s2:"use in the image prompt after I pick a scene",s3:"adapt each outfit to the character's gender and age from the blog title, keep every look Western and realistic, and show no readable text or logos",s4:"you decide the scene for each option from the blog title: the location, what is happening, the emotion, and whether one or two characters appear. Every scene must clearly show the title's own situation. Use only the fixed constraints below, and if one truly conflicts with the title, change it as little as possible"},WD=Object.assign({},WD0,ls("ss_words")||{});
+var WD0={s1:"follow these for each option, but build every scene from the blog title's own situation",s2:"use in the image prompt after I pick a scene",s3:"adapt each outfit to the character's gender and age from the blog title, keep every look Western and realistic, and show no readable text or logos",s4:"you decide the scene for each option from the blog title: the location, what is happening, the emotion, and how many characters appear (one to three, unless people is fixed below). Every scene must clearly show the title's own situation. Use only the fixed constraints below, and if one truly conflicts with the title, change it as little as possible"},WD=Object.assign({},WD0,ls("ss_words")||{});
+var OLD_S4="you decide the scene for each option from the blog title: the location, what is happening, the emotion, and whether one or two characters appear. Every scene must clearly show the title's own situation. Use only the fixed constraints below, and if one truly conflicts with the title, change it as little as possible";
+if(WD.s4===OLD_S4)WD.s4=WD0.s4;
 function cap(x){return x.charAt(0).toUpperCase()+x.slice(1)}
 function vis(st){return st.opts.filter(function(q){return!st.skip[q.n]})}
 function P(k){return D[k].concat(X[k]||[])}
 function pref(a,u){return a.filter(function(x){return!u[x]}).concat(a.filter(function(x){return u[x]}))}
+
+var RELS={"2":[["romantic couple"],["married couple"],["two friends"],["parent and child",[1]],["two siblings",[0,1]],["two colleagues"],["two strangers"]],
+"3":[["couple and a third person"],["couple with their child",[2]],["parent with two children",[1,2]],["three siblings",[0,1,2]],["three friends"],["three colleagues"],["couple with a parent or in-law"]]};
+var CAM={cz:["extreme close-up","close-up","medium close-up","medium shot","full-body shot","wide shot"],
+ca:["eye level","low angle","high angle","top-down view","slightly tilted angle","ground-level angle"],
+cv:["front view","three-quarter view","side profile","back view","over-the-shoulder","reflection view","through glass"]};
+var EMO={"happiness":"relaxed shoulders and an easy, open smile","sadness":"lowered eyes and slumped shoulders","anger":"tight jaw and stiff, tense hands","hurt":"turned slightly away with arms drawn in","jealousy":"a sideways look and a tightened grip","guilt":"avoiding eye contact with head slightly bowed","hope":"lifted eyes and a slight lean forward","affection":"soft eyes and a gentle lean closer","longing":"a distant gaze and a still hand","loneliness":"curled posture with empty space around","nervousness":"fidgeting fingers and a held breath","fear":"wide eyes and a body pulled back","surprise":"raised brows and a frozen mid-movement","confusion":"furrowed brow and a tilted head","embarrassment":"a hidden half-smile and a lowered face","relief":"a long exhale and loosening shoulders","calm":"steady posture and unhurried hands","pride":"upright posture with a quiet smile"};
+var GEN=["woman","man"],AGE=["young adult","adult","middle-aged","elderly","child"],L="ABC";
+var XK=["pc","rel","cz","ca","cv","em","ei","g0","g1","g2","a0","a1","a2","e0","e1","e2"];
+function childOK(pc,rel,i){var r=(RELS[pc]||[]).filter(function(x){return x[0]===rel})[0];return!!(r&&r[1]&&r[1].indexOf(i)>-1)}
+function opt(sel,list,first){var v=sel.value;sel.textContent="";first.concat(list.map(function(x){return[x,cap(x)]})).forEach(function(p){var o=el("option",null,p[1]);o.value=p[0];sel.appendChild(o)});sel.value=v;if(sel.selectedIndex<0)sel.value=""}
+function syncUI(){
+ var pc=$("pc").value,n=+pc||0,i;
+ opt($("rel"),(RELS[pc]||[]).map(function(x){return x[0]}),[["",RELS[pc]?"Auto":"Pick 2 or 3 people"]]);
+ $("rel").disabled=!RELS[pc];
+ for(i=0;i<3;i++){$("pr"+i).hidden=i>=n;opt($("a"+i),AGE.filter(function(a){return a!=="child"||childOK(pc,$("rel").value,i)}),[["","Auto"]])}
+ var ots=$("cv").querySelector('option[value="over-the-shoulder"]');ots.disabled=pc==="1";if(pc==="1"&&$("cv").value==="over-the-shoulder")$("cv").value=""}
+function getX(){var x={};XK.forEach(function(k){if($(k).value)x[k]=$(k).value});
+ var n=+x.pc||0;[0,1,2].forEach(function(i){if(i>=n){delete x["g"+i];delete x["a"+i];delete x["e"+i]}});
+ if(!$("bl").checked)x.nobl=1;return x}
+function setX(x){x=x&&typeof x==="object"?x:{};
+ XK.forEach(function(k){$(k).value=""});$("pc").value=x.pc||"";if($("pc").selectedIndex<0)$("pc").value="";
+ syncUI();$("rel").value=x.rel||"";if($("rel").selectedIndex<0)$("rel").value="";syncUI();
+ XK.forEach(function(k){if(k!=="pc"&&k!=="rel"){$(k).value=x[k]||"";if($(k).selectedIndex<0)$(k).value=""}});
+ $("bl").checked=!x.nobl}
+(function(){
+ var w=$("persons"),emo=Object.keys(EMO);
+ [0,1,2].forEach(function(i){var d=el("div","pr"),g=el("div","g3");d.id="pr"+i;d.appendChild(el("b",null,"Person "+L[i]));
+  [["g","Gender"],["a","Age"],["e","Emotion"]].forEach(function(f){var c=el("div"),lb=el("label",null,f[1]),s=el("select");s.id=f[0]+i;lb.setAttribute("for",s.id);c.appendChild(lb);c.appendChild(s);g.appendChild(c)});
+  d.appendChild(g);w.appendChild(d)});
+ [0,1,2].forEach(function(i){opt($("g"+i),GEN,[["","Auto"]]);opt($("a"+i),AGE,[["","Auto"]]);opt($("e"+i),emo,[["","Same as main"]])});
+ ["cz","ca","cv"].forEach(function(k){opt($(k),CAM[k],[["","Auto"]])});
+ opt($("em"),emo,[["","Auto"],["vary","Different in each option"]]);
+})();
+/* uses its own random streams so that seeds made with everything on Auto stay unchanged */
+function applyX(key,st,x){
+ var r=mk(hash(key+"|people")),emos=shuf(Object.keys(EMO),mk(hash(key+"|emo"))),cam={},camOn=x.cz||x.ca||x.cv,mix=[],i;
+ st.x=x;
+ if(camOn)["cz","ca","cv"].forEach(function(k){cam[k]=shuf(CAM[k],mk(hash(key+"|"+k)))});
+ if(x.pc==="mix"){for(i=0;i<st.opts.length;i++)mix.push(1+i%3);mix=shuf(mix,r)}
+ st.opts.forEach(function(q,i){
+  if(x.pc){q.people=x.pc==="mix"?mix[i]:+x.pc;q.fixed=true}
+  if(camOn){var c=[];["cz","ca","cv"].forEach(function(k){var list=cam[k],v=x[k];
+    if(!v){if(q.people===1)list=list.filter(function(y){return y!=="over-the-shoulder"});v=list[i%list.length]}
+    if(v==="over-the-shoulder"&&q.people===1)v="back view";c.push(v)});q.cam={size:c[0],angle:c[1],view:c[2]}}
+  else if(q.fixed&&q.people===1&&q.shot==="over-the-shoulder")q.shot="back view";
+  var main=x.em==="vary"?emos[i%emos.length]:(x.em||""),who=[],any=false,n=+x.pc||0,j;
+  for(j=0;j<n;j++){var p={id:L[j],gender:x["g"+j]||"",age:x["a"+j]||"",emotion:x["e"+j]||""};if(p.age==="child"&&!childOK(x.pc,x.rel,j))p.age="";if(p.gender||p.age||p.emotion)any=true;who.push(p)}
+  q.who=any?who:null;q.rel=x.rel||"";q.emo=main;q.int=x.ei||"";q.bl=!x.nobl})}
+function momentFits(m,count,rel){
+ if(rel&&!/couple/.test(rel)&&/couple|partner|wedding|anniversary|\bex\b|date|crush/i.test(m))return false;
+ var pair=/couple|partner|two |both|each other|the other|pair of|together/i.test(m);
+ if(count===1)return!pair;
+ if(count===3)return!/two (people|partners|chairs)|couple|both/i.test(m)||/couple/.test(rel||"");
+ return true}
+/* moves moments that suit the chosen people to the front */
+function fitMoments(B,st){
+ var x=st.x,used={};
+ if(!x.pc&&!x.rel)return;
+ st.opts.forEach(function(q){var i,pick=null;
+  for(i=0;i<B.length&&pick===null;i++)if(!used[i]&&momentFits(B[i],q.people,q.rel))pick=i;
+  if(pick===null)for(i=0;i<B.length&&pick===null;i++)if(!used[i])pick=i;
+  if(pick===null)pick=(q.n-1)%B.length;
+  used[pick]=1;q.beat=B[pick];q.adapt=!momentFits(q.beat,q.people,q.rel)})}
+function emoText(e,bl){return e+(bl&&EMO[e]?" (body language: "+EMO[e]+")":"")}
+function whoText(q){return q.who.map(function(p){var a=[p.gender,p.age,p.emotion?emoText(p.emotion,q.bl):""].filter(Boolean);return p.id+": "+(a.length?a.join(", "):"your choice")}).join(" ; ")}
+function emoLine(q){var a=[];if(q.emo)a.push(emoText(q.emo,q.bl));if(q.int)a.push(q.int+" intensity");return a.join(", ")}
+function peopleText(q){return q.people+(q.rel?" ("+q.rel+")":"")}
+function camText(q){return"shot size="+q.cam.size+" | angle="+q.cam.angle+" | view="+q.cam.view}
+function extra(q){
+ var o="";
+ if(q.who)o+=" | characters="+whoText(q);
+ if(emoLine(q))o+=" | emotion="+emoLine(q);
+ return o}
+function xnote(st){
+ var x=st.x||{},a=[];
+ if(x.pc)a.push("Show exactly the number of people given for each option, with no extra recognisable people.");
+ if(x.pc||x.rel)a.push("If a story moment or hook does not match the people or relationship, adapt it so that every listed person has a clear role.");
+ if(x.em||x.e0||x.e1||x.e2)a.push("Show each emotion through face and posture; a person's own emotion overrides the option's main emotion.");
+ if(st.opts.some(function(q){return q.who&&q.who.some(function(p){return p.age==="child"})}))a.push("Any child appears only in an ordinary, age-appropriate family role.");
+ return a.join(" ")}
 
 function mkOutfits(key,st,mode){
  var r=mk(hash(key+"|outfit")),pal=st.s2.pal.toLowerCase(),co=st.co,cols=pal.split(" and ");
@@ -199,18 +298,22 @@ function mkOutfits(key,st,mode){
    f.push({d:st.tf?"":pick[j],c:c,p:pats[(i*2+j)%pats.length]})}
   q.fit=f})}
 function ofs(q,co){
- var o="",L="AB";
+ var o="";
  if(co)return" | outfit style="+q.fit.map(function(x,j){return(q.fit.length>1?L[j]+": ":"")+x}).join(" ; ")+" (key "+q.fk+") | outfit colour="+q.fcol+" (key "+q.fck+")";
  q.fit.forEach(function(x,j){var lb=q.fit.length>1?" "+L[j]:"";o+=x.d?" | outfit"+lb+"="+x.d+" in "+x.c+", "+x.p:" | outfit"+lb+" colour="+x.c+" ; pattern="+x.p});
  return o}
 function onote(st){
  var m=st.co?"":({match:"Outfit colours are taken from the scene palette. ",contrast:"Outfit colours use a neutral base with an accent that differs from the scene palette. ",free:"Outfit colours are free combinations chosen for each character. "}[st.om]||"");
- return m+(st.tf?"Use only as many outfits as there are characters in your scene, and choose each garment yourself so it suits the scene. ":"")+cap(WD.s3)+"."}
+ return m+(st.tf?(st.x&&st.x.pc?"Choose each garment yourself so it suits the scene and the person. ":"Use only as many outfits as there are characters in your scene (choose one yourself for a third character), and choose each garment yourself so it suits the scene. "):"")+cap(WD.s3)+"."}
 function addOf(q,rows){
+ if(q.cam){rows=rows.filter(function(r){return r[0]!=="Shot"});rows.push(["Shot size",q.cam.size],["Angle",q.cam.angle],["View",q.cam.view])}
+ if(q.fixed){rows=rows.filter(function(r){return r[0]!=="People"});rows.push(["People",peopleText(q)])}
+ if(q.who)q.who.forEach(function(p){var a=[p.gender,p.age,p.emotion?emoText(p.emotion,q.bl):""].filter(Boolean);if(a.length)rows.push(["Person "+p.id,a.join(", ")])});
+ if(emoLine(q))rows.push(["Emotion",emoLine(q)]);
  if(!q.tf&&smoment(q))rows.push(["Story moment",smoment(q)]);
  if(!q.fit||!$("oe").checked)return rows;
  if(ST.co)rows.push(["Outfit style",q.fit.join(" / ")+" ("+q.fk+")"],["Outfit colour",q.fcol+" ("+q.fck+")"]);
- else q.fit.forEach(function(x,j){rows.push(["Outfit"+(q.fit.length>1?" "+"AB"[j]:""),(x.d?x.d+" in ":"")+x.c+", "+x.p])});
+ else q.fit.forEach(function(x,j){rows.push(["Outfit"+(q.fit.length>1?" "+L[j]:""),(x.d?x.d+" in ":"")+x.c+", "+x.p])});
  return rows}
 D.bt0=D.bt;
 D.b1=["a couple at the kitchen counter while one of them is clearly holding something back", "one partner noticing a small detail that does not add up", "the pause right after a promise is made, both still inside the moment", "one partner quietly doing a thankless chore the other has not noticed", "the moment one partner finally feels truly heard", "a tense silence at the dinner table with the food going cold", "one partner standing in a doorway deciding whether to speak", "an apology offered without words, only a small gesture", "two partners sitting side by side, facing different directions after an argument", "a shared laugh breaking out unexpectedly", "a reassuring nod across the table at exactly the right moment", "one partner looking at an old wedding photo, thinking about the years together", "a notebook or list of future plans lying between the two of them", "a long-held habit that suddenly shows its deeper meaning", "one partner waiting up late for the other to come home", "the first small step of mending trust after a rift", "an old ring, photo or keepsake being noticed again", "a family gathering where one partner feels like an outsider", "a tired posture that shows effort nobody has thanked", "a quiet reconciliation over a shared cup of tea or coffee", "both partners reaching for the same thing at the same moment", "one partner stepping out of the room to calm down", "the calm after a storm, the room still carrying signs of the argument", "a child or elder in the background sensing the tension", "an ordinary comfortable evening that shows how deep the bond runs", "a thank-you finally said out loud", "one partner sitting alone with a decision before the other comes home", "a small surprise left for the other to find", "two people sharing a blanket or an umbrella without speaking", "an anniversary moment that carries more weight than words", "a partner folding the other's laundry as a quiet act of care", "two people sharing one screen or one book on the sofa", "a missed call from home that stirs worry", "a parent or in-law watching the couple from a distance", "one partner carrying groceries while the other opens the door", "a half-eaten meal left for the one who comes home late", "a wedding photo noticed on the wall during a tense evening", "one partner bringing medicine or water without being asked", "a joint decision being made over papers at the table", "a partner listening patiently to a long story", "a cup placed down harder than intended", "the first words spoken after a long cold silence", "a partner adjusting the other's collar or scarf at the door", "a couple reading separate things in the same quiet room", "a partner offering the last bite without thinking", "one partner apologizing first even though it is hard", "a car ride where both stare ahead, thinking", "a partner tidying up the mess left after a fight", "a small gift remembered from years ago", "a partner choosing to stay home instead of going out", "the couple standing together at a child's school or event", "a partner leaving a light on for the other", "an old argument gently laughed about now", "two people sitting at a table, deciding how to begin", "a partner holding the other's hand during bad news", "a late-night snack shared in the kitchen", "a partner quietly saving a seat", "one partner reading the other's mood from across the room", "a sweater or jacket handed over without a word", "a quiet promise made in a crowded place", "a couple standing on a balcony watching the city go dark", "an anniversary card kept in a drawer for years", "a partner remembering a tiny preference nobody noticed", "a handwritten list stuck to the fridge in familiar writing", "two chairs pulled close together after a long day", "a partner's tired smile on seeing the other return"];
@@ -236,11 +339,11 @@ function setCat(c){CAT=CATS.some(function(x){return x.k===c})?c:"";var bs=$("cat
 function BM(){return $("bm").checked}
 function csApplies(q){return !!CSC()&&($("cm").value!=="first"||q.n===1)}
 function smoment(q){
- var b=(BM()&&q.beat)?q.beat:"";
+ var b=(BM()&&q.beat)?q.beat+(q.adapt?" (adapt to the chosen people)":""):"";
  if(!csApplies(q))return b;
  var c=CSC(),base=$("cm").value==="inspire"?"inspired by the custom scene ("+c+")":"inside the custom scene ("+c+")";
  return base+(b?", showing "+b:"")+", written so it feels realistic and natural, like a real-life moment"}
-function tfline(q){return"Option "+q.n+": time="+q.time+" | shot="+q.shot+(smoment(q)?" | story moment="+smoment(q):"")+" | wildcard="+q.wild+" (key "+q.wk+")"}
+function tfline(q){return"Option "+q.n+": time="+q.time+" | "+(q.cam?camText(q):"shot="+q.shot)+(q.fixed?" | people="+peopleText(q):"")+extra(q)+(smoment(q)?" | story moment="+smoment(q):"")+" | wildcard="+q.wild+" (key "+q.wk+")"}
 function genTF(key,n){
  var r=mk(hash(key+"|tf")),T=shuf(P("tm"),r),S=shuf(P("sh"),r),W=shuf(P("wc"),r),B0=shuf(P("bt"),r),i,o=[],B;B=CAT?shuf(bpool(),mk(hash(key+"|bt|"+CAT))):B0;
  function k(){return("000"+Math.floor(r()*10000)).slice(-4)}
@@ -248,7 +351,7 @@ function genTF(key,n){
  var l2=shuf(P("li"),r),n2=shuf(P("ln"),r),p3=shuf(P("pa"),r),y2=shuf(P("ly"),r),o2=shuf(P("op"),r);
  var s2={light:l2[0],lens:n2[0],pal:p3[0],lay:y2[0],open:o2[0]};
  var dg=k()+k()+k()+"-"+k()+k()+k();
- var st={key:key,n:n,co:false,tf:true,cat:CAT,opts:o,s2:s2,dg:dg,skip:{}};mkOutfits(key,st,$("om").value);return st}
+ var st={key:key,n:n,co:false,tf:true,cat:CAT,opts:o,s2:s2,dg:dg,skip:{}};applyX(key,st,getX());fitMoments(B,st);mkOutfits(key,st,$("om").value);return st}
 function gen(key,n,co){
  var r=mk(hash(key)),nr=$("nr").checked;
  var L=shuf(P("loc"),r),T=shuf(P("tm"),r),S=shuf(P("sh"),r),H=shuf(P("hk"),r),i;
@@ -268,17 +371,18 @@ function gen(key,n,co){
  if(nr&&!co){o.forEach(function(q){used.loc[q.loc]=1;used.hk[q.hook]=1});
   if(Object.keys(used.loc).length>=P("loc").length)used.loc={};
   if(Object.keys(used.hk).length>=P("hk").length)used.hk={}}
- var st={key:key,n:n,co:co,opts:o,s2:s2,dg:dg,skip:{}};mkOutfits(key,st,$("om").value);return st
+ var st={key:key,n:n,co:co,opts:o,s2:s2,dg:dg,skip:{}};applyX(key,st,getX());mkOutfits(key,st,$("om").value);return st
 }
 
-function line(q,co){return line0(q,co)+(!q.tf&&smoment(q)?" | story moment="+smoment(q):"")+(q.fit&&$("oe").checked?ofs(q,co):"")}
+function line(q,co){return line0(q,co)+(q.tf?"":extra(q))+(!q.tf&&smoment(q)?" | story moment="+smoment(q):"")+(q.fit&&$("oe").checked?ofs(q,co):"")}
 function line0(q,co){if(q.tf)return tfline(q);
- return co?"Option "+q.n+": location category="+q.loc+" (key "+q.lk+") | time=any time of day (key "+q.tk+") | shot=any fresh camera shot (key "+q.sk+") | people="+q.people+" | hook family="+q.hook+" (key "+q.hk+") | wildcard="+q.wild+" (key "+q.wk+")"
- :"Option "+q.n+": location="+q.loc+" | time="+q.time+" | shot="+q.shot+" | people="+q.people+" | hook family="+q.hook+" | wildcard="+q.wild+" (key "+q.wk+")"}
+ return co?"Option "+q.n+": location category="+q.loc+" (key "+q.lk+") | time=any time of day (key "+q.tk+") | "+(q.cam?camText(q):"shot=any fresh camera shot (key "+q.sk+")")+" | people="+peopleText(q)+" | hook family="+q.hook+" (key "+q.hk+") | wildcard="+q.wild+" (key "+q.wk+")"
+ :"Option "+q.n+": location="+q.loc+" | time="+q.time+" | "+(q.cam?camText(q):"shot="+q.shot)+" | people="+peopleText(q)+" | hook family="+q.hook+" | wildcard="+q.wild+" (key "+q.wk+")"}
 function s2line(s){return"lighting="+s.light+" | lens="+s.lens+" | palette="+s.pal+" | layering="+s.lay+" | opening="+s.open}
 function fText(st,t){
  var o="TITLE: "+(t||"(type your title here)")+"\nSEED: "+st.key+(st.tf&&st.cat?"\nSTORY CATEGORY: "+CATN(st.cat):"")+(csText()?"\nCUSTOM SCENE: "+csText():"")+"\n\n"+(st.tf?"STEP 1 TITLE-FIRST ("+WD.s4+"). FIXED CONSTRAINTS FOR EACH OPTION:":"STEP 1 CONSTRAINTS ("+WD.s1+"):")+"\n";
  vis(st).forEach(function(q){o+="TITLE: "+(t||"(type your title here)")+"\n"+line(q,st.co)+"\n\n"});
+ if(xnote(st))o+="\nSCENE NOTE: "+xnote(st)+"\n";
  if($("oe").checked)o+="\nOUTFIT NOTE: "+onote(st)+"\n";
  if($("s2").checked){o+="\nSTEP 2 CONSTRAINTS ("+WD.s2+"):\n"+s2line(st.s2)+"\n";
   if(st.co)o+="(Category-only mode: the Step 2 values above are only directions; invent the specifics. Keys: "+st.s2.keys.join(" ")+")\n"}
@@ -287,6 +391,7 @@ function fText(st,t){
 function fMd(st,t){
  var o="# "+(t||"(type your title here)")+"\n\n**Seed:** `"+st.key+"`\n\n"+(st.tf&&st.cat?"**Story category:** "+CATN(st.cat)+"\n\n":"")+(csText()?"**Custom scene:** "+csText()+"\n\n":"")+(st.tf?"## Step 1 (title-first)\n\n"+cap(WD.s4)+". Fixed constraints for each option:\n\n":"## Step 1 constraints\n\n"+cap(WD.s1)+".\n\n");
  vis(st).forEach(function(q){o+="- **TITLE:** "+(t||"(type your title here)")+"\n  "+line(q,st.co)+"\n"});
+ if(xnote(st))o+="\n**Scene note:** "+xnote(st)+"\n";
  if($("oe").checked)o+="\n**Outfit note:** "+onote(st)+"\n";
  if($("s2").checked){o+="\n## Step 2 constraints\n\n"+cap(WD.s2)+".\n\n- lighting: "+st.s2.light+"\n- lens: "+st.s2.lens+"\n- palette: "+st.s2.pal+"\n- layering: "+st.s2.lay+"\n- opening: "+st.s2.open+"\n";
   if(st.co)o+="- keys: "+st.s2.keys.join(" ")+"\n"}
@@ -296,6 +401,13 @@ function fJson(st,t){
  var d={title:t,seed:st.key,story_category:(st.tf&&st.cat?CATN(st.cat):undefined),custom_scene:(CSC()?{text:CSC(),use:$("cm").value,situation_scene:$("sc").checked,instruction:csText()}:undefined),mode:st.tf?"title-first":st.co?"category-only":"full",step1_options:vis(st).map(function(q){
   return q.tf?{option:q.n,time:q.time,shot:q.shot,story_moment:smoment(q)||undefined,wildcard:q.wild,wildcard_key:q.wk}:st.co?{option:q.n,location_category:q.loc,location_key:q.lk,time_key:q.tk,shot_key:q.sk,people:q.people,hook_family:q.hook,hook_key:q.hk,wildcard:q.wild,wildcard_key:q.wk}
   :{option:q.n,location:q.loc,time:q.time,shot:q.shot,people:q.people,hook_family:q.hook,wildcard:q.wild,wildcard_key:q.wk}})};
+ vis(st).forEach(function(q,i){var o=d.step1_options[i];
+  if(q.cam){delete o.shot;delete o.shot_key;o.camera=q.cam}
+  if(q.fixed)o.people=q.people;
+  if(q.rel)o.relationship=q.rel;
+  if(q.who)o.characters=q.who.map(function(p){return{id:p.id,gender:p.gender||undefined,age:p.age||undefined,emotion:p.emotion?emoText(p.emotion,q.bl):undefined}});
+  if(emoLine(q))o.emotion=emoLine(q)});
+ if(xnote(st))d.scene_note=xnote(st);
  d.step1_options=d.step1_options.map(function(x){return Object.assign({title:t},x)});
  vis(st).forEach(function(q,i){if(!q.tf&&smoment(q))d.step1_options[i].story_moment=smoment(q)});
  if($("oe").checked){vis(st).forEach(function(q,i){d.step1_options[i].outfits=st.co?{style:q.fit,style_key:q.fk,colour_direction:q.fcol,colour_key:q.fck}:q.fit.map(function(x){return st.tf?{colour:x.c,pattern:x.p}:{dress:x.d,colour:x.c,pattern:x.p}})});d.outfit_note=onote(st)}
@@ -344,7 +456,7 @@ function render(){
 function render0(){var k=Object.keys(ST.skip).length;
  $("meta").textContent="Seed: "+ST.key+" ("+ST.src+")"+(ST.tf?", title-first"+(ST.cat?" ("+CATN(ST.cat)+")":""):ST.co?", category-only":"")+", "+ST.n+" options"+(k?", "+k+" left out":"")}
 
-function savePrefs(){ls("ss_prefs",{n:$("n").value,fm:$("fm").value,co:$("co").checked,nr:$("nr").checked,s2:$("s2").checked,dg:$("dg").checked,ac:$("ac").checked,oe:$("oe").checked,om:$("om").value,sm:$("sm").value,bm:$("bm").checked,cm:$("cm").value,sc:$("sc").checked,cat:CAT,th:PF.th||"auto"})}
+function savePrefs(){ls("ss_prefs",{x:getX(),n:$("n").value,fm:$("fm").value,co:$("co").checked,nr:$("nr").checked,s2:$("s2").checked,dg:$("dg").checked,ac:$("ac").checked,oe:$("oe").checked,om:$("om").value,sm:$("sm").value,bm:$("bm").checked,cm:$("cm").value,sc:$("sc").checked,cat:CAT,th:PF.th||"auto"})}
 
 function run(forced,src,nohist){
  var typed=$("ms").value.trim(),key=forced||typed||tkey();
@@ -353,7 +465,7 @@ function run(forced,src,nohist){
  if(!nohist){
   var old=HIST.filter(function(h){return h.key===key})[0];
   HIST=HIST.filter(function(h){return h.key!==key});
-  HIST.unshift({key:key,cat:CAT,title:$("t").value.trim().slice(0,200),n:ST.n,co:$("co").checked,tf:ST.tf?1:0,t:Date.now(),fav:old?old.fav:0});
+  HIST.unshift({key:key,cat:CAT,title:$("t").value.trim().slice(0,200),n:ST.n,co:$("co").checked,tf:ST.tf?1:0,t:Date.now(),fav:old?old.fav:0,x:ST.x});
   while(HIST.length>60){var ix=-1;for(var i=HIST.length-1;i>=0;i--)if(!HIST[i].fav){ix=i;break}if(ix<0)break;HIST.splice(ix,1)}
   ls("ss_hist",HIST);hist()}
  render()}
@@ -369,7 +481,7 @@ function hist(){
   i.appendChild(el("span","m",(h.title||"No title")+", "+h.n+" options"+(h.tf?", title-first"+(h.cat?" ("+CATN(h.cat)+")":""):h.co?", category-only":"")+", "+new Date(h.t).toLocaleString()));
   var hb=el("div","hb"),a=el("button","g sm","Replay"),s=el("button","g sm",h.fav?"Unstar":"Star"),d=el("button","g sm","Remove");
   a.type=s.type=d.type="button";
-  a.onclick=function(){setCat(h.cat||"");$("sm").value=h.tf?"tf":"classic";applyMode();$("n").value=h.n;$("co").checked=!!h.co;if(h.title)$("t").value=h.title;$("ms").value="";savePrefs();run(h.key,"from history");window.scrollTo({top:0,behavior:"smooth"})};
+  a.onclick=function(){setX(h.x);setCat(h.cat||"");$("sm").value=h.tf?"tf":"classic";applyMode();$("n").value=h.n;$("co").checked=!!h.co;if(h.title)$("t").value=h.title;$("ms").value="";savePrefs();run(h.key,"from history");window.scrollTo({top:0,behavior:"smooth"})};
   s.onclick=function(){h.fav=h.fav?0:1;ls("ss_hist",HIST);hist()};
   d.onclick=function(){HIST=HIST.filter(function(x){return x!==h});ls("ss_hist",HIST);hist()};
   hb.appendChild(a);hb.appendChild(s);hb.appendChild(d);row.appendChild(i);row.appendChild(hb);b.appendChild(row)})}
@@ -402,7 +514,7 @@ function setView(v){
  if(PF.fm)$("fm").value=PF.fm;
  $("co").checked=!!PF.co;$("nr").checked=!!PF.nr;
  $("s2").checked=PF.s2!==false;$("dg").checked=PF.dg!==false;
- $("ac").checked=!!PF.ac;$("oe").checked=PF.oe!==false;if(PF.om)$("om").value=PF.om;$("sm").value=PF.sm||"tf";$("cm").value=PF.cm||"all";$("sc").checked=PF.sc!==false;$("bm").checked=PF.bm!==false;applyMode();theme();buildPools();wordsUI();hist()})();
+ $("ac").checked=!!PF.ac;$("oe").checked=PF.oe!==false;if(PF.om)$("om").value=PF.om;$("sm").value=PF.sm||"tf";$("cm").value=PF.cm||"all";$("sc").checked=PF.sc!==false;$("bm").checked=PF.bm!==false;applyMode();setX(PF.x);theme();buildPools();wordsUI();hist()})();
 
 $("go").onclick=function(){$("ms").value="";run();if($("ac").checked)cp($("out").value,$("cp"))};
 $("rp").onclick=function(){var v=$("ms").value.trim();if(!v){$("meta").textContent="Type a seed in the replay box first.";$("ms").focus();return}run(v,"manual")};
@@ -429,6 +541,9 @@ function applyMode(){
  [["co",tf],["nr",tf],["bm",!tf]].forEach(function(x){$(x[0]).disabled=x[1];$(x[0]).parentNode.style.opacity=x[1]?".5":""})}
 $("sm").onchange=function(){savePrefs();applyMode();if(ST)run(ST.key,ST.src,true)};
 $("ac").onchange=savePrefs;
+function xChanged(){syncUI();savePrefs();if(ST)run(ST.key,ST.src,true);}
+XK.concat("bl").forEach(function(id){$(id).onchange=xChanged});
+$("xr").onclick=function(){setX({});xChanged()};
 $("om").onchange=function(){savePrefs();if(ST){mkOutfits(ST.key,ST,$("om").value);render()}};
 $("hs").addEventListener("input",hist);
 function wordsUI(){$("w1").value=WD.s1;$("w2").value=WD.s2;$("w3").value=WD.s3;$("w4").value=WD.s4}
@@ -438,18 +553,18 @@ $("wr").onclick=function(){WD=Object.assign({},WD0);ls("ss_words",WD);wordsUI();
 $("bx").onclick=function(){
  var d={app:"scene-seed-tool",v:2,hist:HIST,pools:X,words:WD};
  var a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:"application/json"}));a.download="scene-seed-backup-"+tkey().slice(0,8)+".json";
- document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000);$("bm").textContent="Backup downloaded."};
+ document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000);$("bmsg").textContent="Backup downloaded."};
 $("bi").onclick=function(){$("bf").click()};
 $("bf").onchange=function(){
  var f=this.files[0],inp=this;if(!f)return;var rd=new FileReader();
  rd.onload=function(){try{
   var d=JSON.parse(rd.result);if(!d||d.app!=="scene-seed-tool")throw 0;
-  if(Array.isArray(d.hist))HIST=d.hist.filter(function(h){return h&&typeof h.key==="string"}).slice(0,60).map(function(h){return{key:h.key,title:(""+(h.title||"")).slice(0,200),n:+h.n||9,co:!!h.co,tf:h.tf?1:0,cat:(typeof h.cat==="string"?h.cat:""),t:+h.t||Date.now(),fav:h.fav?1:0}});
+  if(Array.isArray(d.hist))HIST=d.hist.filter(function(h){return h&&typeof h.key==="string"}).slice(0,60).map(function(h){return{key:h.key,title:(""+(h.title||"")).slice(0,200),n:+h.n||9,co:!!h.co,tf:h.tf?1:0,cat:(typeof h.cat==="string"?h.cat:""),t:+h.t||Date.now(),fav:h.fav?1:0,x:(h.x&&typeof h.x==="object")?h.x:{}}});
   if(d.pools&&typeof d.pools==="object"){var nx={};for(var k in PN)if(Array.isArray(d.pools[k])){var arr=d.pools[k].filter(function(v){return typeof v==="string"&&v.trim()}).map(function(v){return v.trim()});if(arr.length)nx[k]=arr}X=nx}
   if(d.words&&typeof d.words==="object")WD={s1:typeof d.words.s1==="string"&&d.words.s1.trim()?oneLine(d.words.s1):WD0.s1,s2:typeof d.words.s2==="string"&&d.words.s2.trim()?oneLine(d.words.s2):WD0.s2,s3:typeof d.words.s3==="string"&&d.words.s3.trim()?oneLine(d.words.s3):WD0.s3,s4:typeof d.words.s4==="string"&&d.words.s4.trim()?oneLine(d.words.s4):WD0.s4};
   ls("ss_hist",HIST);ls("ss_pools",X);ls("ss_words",WD);buildPools();wordsUI();hist();if(ST)run(ST.key,ST.src,true);
-  $("bm").textContent="Backup loaded: "+HIST.length+" seeds in history."
- }catch(e){$("bm").textContent="That file is not a valid Scene Seed backup."}
+  $("bmsg").textContent="Backup loaded: "+HIST.length+" seeds in history."
+ }catch(e){$("bmsg").textContent="That file is not a valid Scene Seed backup."}
  inp.value=""};
  rd.readAsText(f)};
 document.addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();$("go").click()}});
