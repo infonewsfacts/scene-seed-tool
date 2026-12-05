@@ -56,20 +56,33 @@ details.c[open] summary{margin-bottom:10px}
 .h{font-weight:600;font-size:.95rem;margin-top:16px;border-top:1px solid var(--bd);padding-top:12px}
 .pr{margin-top:10px}.pr b{font-size:.85rem}.pr .g3{margin-top:4px}
 select:disabled{opacity:.5}
+.bar{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--bd);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px))}
+.bar .r{margin-top:0;flex-wrap:nowrap}.bar button{min-width:0;padding:12px 10px}.bar #go{flex:2}
+.bar .m{margin-top:6px;word-break:normal;overflow-wrap:anywhere}
+.tabs{flex-wrap:wrap;align-items:center}.tabs select{width:auto;margin-left:auto;padding:7px}
+.step{color:var(--tx);font-weight:600;font-size:.95rem}
+.badge{font-weight:400;font-size:.8rem;color:var(--ac);margin-left:6px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seed{display:flex;gap:8px}.seed input{flex:1;min-width:0}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
 <div class="top"><div><h1>Scene Seed Tool (English)</h1>
-<p class="s">Every click builds a new seed from the current year, month, day, hour, minute, second and millisecond, then picks different constraints from it. The same seed always gives the same result.</p></div>
+<p class="s">Type a title, pick a category, tap Generate, then Copy. Everything else is optional.</p></div>
 <button class="g sm" id="th" type="button">Theme: Auto</button></div>
 
 <div class="c">
-<label for="t">Blog title (optional, added to the output)</label>
+<label for="t" class="step">1. Blog title</label>
 <textarea id="t" rows="2" placeholder="Type the blog title here"></textarea>
-<label id="catl" style="margin-top:10px">Story category (pick one after typing the title)</label>
+<label id="catl" class="step" style="margin-top:14px">2. Story category (tap one)</label>
 <div class="chips" id="cats" role="group" aria-labelledby="catl"></div>
-<div class="h">People</div>
+<div style="margin-top:14px;max-width:220px"><div><label for="n" class="step">3. How many options</label><select id="n"></select></div></div>
+</div>
+
+<details class="c"><summary>People, camera and emotion<span class="badge" id="b1"></span></summary>
+<div class="h" style="border:0;margin:0;padding:0">People</div>
 <div class="g3"><div><label for="pc">How many</label><select id="pc"><option value="">Auto</option><option value="1">1 person</option><option value="2">2 people</option><option value="3">3 people</option><option value="mix">Mixed (1 to 3)</option></select></div>
 <div><label for="rel">Relationship</label><select id="rel"></select></div></div>
 <div id="persons"></div>
@@ -79,19 +92,19 @@ select:disabled{opacity:.5}
 <div class="h">Emotion</div>
 <div class="g3"><div><label for="em">Main emotion</label><select id="em"></select></div><div><label for="ei">Intensity</label><select id="ei"><option value="">Auto</option><option value="subtle">Subtle</option><option value="medium">Medium</option><option value="strong">Strong</option></select></div></div>
 <div class="ck" style="grid-template-columns:1fr"><label><input type="checkbox" id="bl" checked> Add body language for the emotion</label></div>
-<div class="r"><button class="g sm" id="xr" type="button">Reset people, camera and emotion</button></div>
-<label for="cs" style="margin-top:16px">Custom scene (optional)</label>
+<div class="r"><button class="g sm" id="xr" type="button">Clear these choices</button></div>
+</details>
+
+<details class="c"><summary>Your own scene<span class="badge" id="b2"></span></summary>
+<label for="cs">Custom scene (optional)</label>
 <textarea id="cs" rows="3" placeholder="Describe your own scene here, e.g. a couple on a rooftop at night, one holding a cup of tea, the other looking away. Leave empty to let the tool decide."></textarea>
 <label for="cm" style="margin-top:10px">How to use the custom scene</label>
 <select id="cm"><option value="all">Use in every option (only time, shot and moment change)</option><option value="first">Use in Option 1 only (other options stay normal)</option><option value="inspire">Use as inspiration (AI may adapt it in every option)</option></select>
 <div class="ck" style="grid-template-columns:1fr"><label><input type="checkbox" id="sc" checked> Also create a situation scene from the title (works only when a custom scene is typed: the AI blends the title's situation into your custom scene)</label></div>
-<div class="two">
-<div><label for="ms">Replay an old seed (optional)</label><input type="text" id="ms" placeholder="e.g. 20261120143752123" autocomplete="off"></div>
-<div><label for="n">Options</label><select id="n"></select></div>
-<div><label for="fm">Output format</label><select id="fm"><option value="text">Plain text</option><option value="md">Markdown</option><option value="json">JSON</option></select></div>
-<div><label for="sm">Scene mode</label><select id="sm"><option value="tf">Title-first (AI decides the scene)</option><option value="classic">Classic (tool picks location and hook)</option></select></div>
-<div><label for="om">Outfit colours</label><select id="om"><option value="match">Match scene palette</option><option value="contrast">Contrast accent</option><option value="free">Free combinations</option></select></div>
-</div>
+</details>
+
+<details class="c"><summary>Advanced settings</summary>
+<div class="f2"><div><label for="sm">Scene mode</label><select id="sm"><option value="tf">Title-first (AI decides the scene)</option><option value="classic">Classic (tool picks location and hook)</option></select></div><div><label for="om">Outfit colours</label><select id="om"><option value="match">Match scene palette</option><option value="contrast">Contrast accent</option><option value="free">Free combinations</option></select></div></div>
 <div class="ck">
 <label><input type="checkbox" id="co"> Category-only mode (broad categories and keys only; the AI invents the specifics)</label>
 <label><input type="checkbox" id="nr"> Avoid repeats (skips locations and hooks already used since this page opened)</label>
@@ -101,13 +114,15 @@ select:disabled{opacity:.5}
 <label><input type="checkbox" id="oe" checked> Include character outfits (dress, colour, pattern)</label>
 <label><input type="checkbox" id="ac"> Copy automatically after generating</label>
 </div>
-<div class="r"><button id="go" type="button">Generate new seed</button><button class="g" id="rp" type="button">Replay seed</button><button class="g" id="cp" type="button">Copy</button><button class="g" id="dl" type="button">Download</button></div>
-<div class="m" id="meta" aria-live="polite"></div>
-</div>
+<label for="ms" style="margin-top:14px">Replay an old seed</label>
+<div class="seed"><input type="text" id="ms" placeholder="e.g. 20261120143752123" autocomplete="off"><button class="g sm" id="rp" type="button">Replay</button></div>
+</details>
 
 <div class="tabs" role="group" aria-label="View">
-<button class="g" id="tOut" type="button" aria-pressed="true">Output</button>
-<button class="g" id="tCards" type="button" aria-pressed="false">Cards</button>
+<button class="g sm" id="tOut" type="button" aria-pressed="true">Output</button>
+<button class="g sm" id="tCards" type="button" aria-pressed="false">Cards</button>
+<select id="fm" aria-label="Output format"><option value="text">Plain text</option><option value="md">Markdown</option><option value="json">JSON</option></select>
+<button class="g sm" id="dl" type="button">Download</button>
 </div>
 <div class="c" id="pOut"><textarea id="out" readonly aria-label="Generated output"></textarea></div>
 <div id="pCards" hidden></div>
@@ -139,6 +154,11 @@ select:disabled{opacity:.5}
 <input type="file" id="bf" accept="application/json,.json" hidden>
 <div class="m" id="bmsg" aria-live="polite"></div>
 </details>
+<div class="bar">
+<div class="r"><button id="go" type="button">Generate</button><button class="g" id="cp" type="button">Copy</button><button class="g" id="ra" type="button">Reset</button></div>
+<div class="m" id="meta" aria-live="polite"></div>
+<button class="g sm" id="un" type="button" style="margin-top:6px" hidden>Undo reset</button>
+</div>
 </main>
 <script>
 var D={
@@ -568,7 +588,29 @@ $("bf").onchange=function(){
  inp.value=""};
  rd.readAsText(f)};
 document.addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();$("go").click()}});
+/* reset everything on the form; history, your pools, wording and theme are kept */
+var VALS=["t","cs","ms","n","fm","sm","om","cm"],CHKS=["co","nr","s2","dg","bm","oe","ac","sc"],SNAP=null;
+function badges(){
+ var x=getX(),k=Object.keys(x).length;$("b1").textContent=k?k+" set":"";
+ $("b2").textContent=CSC()?"added":""}
+function dropUndo(){SNAP=null;$("un").hidden=true}
+$("ra").onclick=function(){
+ var snap={v:{},c:{},x:getX(),cat:CAT,st:ST,used:used};
+ VALS.forEach(function(id){snap.v[id]=$(id).value});CHKS.forEach(function(id){snap.c[id]=$(id).checked});
+ VALS.forEach(function(id){var e=$(id);if(e.tagName==="SELECT"){e.selectedIndex=0}else e.value=""});
+ $("n").value="9";CHKS.forEach(function(id){$(id).checked=$(id).defaultChecked});
+ setX({});setCat("");applyMode();used={loc:{},hk:{}};savePrefs();
+ run(tkey(),"after reset",true);setView("out");badges();
+ SNAP=snap;$("un").hidden=false;$("meta").textContent="Everything on the form is reset. History and saved items are kept."};
+$("un").onclick=function(){
+ var p=SNAP;if(!p)return;
+ VALS.forEach(function(id){$(id).value=p.v[id]});CHKS.forEach(function(id){$(id).checked=p.c[id]});
+ setX(p.x);setCat(p.cat);applyMode();used=p.used;ST=p.st;savePrefs();render();badges();dropUndo()};
+["input","change","click"].forEach(function(ev){document.querySelector("main").addEventListener(ev,function(e){
+ if(e.target.id!=="ra"&&e.target.id!=="un"){if(ev!=="click"||e.target.id==="go"||e.target.closest("#cats,#hl,#xr"))dropUndo()}
+ badges()})});
 run();
+badges();
 </script>
 </body>
 </html>
