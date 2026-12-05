@@ -65,6 +65,16 @@ select:disabled{opacity:.5}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .seed{display:flex;gap:8px}.seed input{flex:1;min-width:0}
 [hidden]{display:none!important}
+#studio details>summary{cursor:pointer;font-weight:600}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin:10px 0}
+.sd{border:1px solid var(--bd);border-radius:10px;padding:10px;min-width:0;overflow-wrap:anywhere;font-size:.85rem}
+.sd.done{border-color:var(--ac)}
+.sd svg{width:100%;height:auto;border-radius:8px;display:block}
+.sd img{max-width:100%;border-radius:8px;margin-top:8px;display:block}
+.sw{display:flex;height:10px;margin:6px 0;border-radius:5px;overflow:hidden}.sw i{flex:1}
+.sd .r,.pick{margin-top:8px;gap:6px}.sd button{min-width:0}
+.pick{display:flex;flex-wrap:wrap;align-items:center;border:1px dashed var(--ac);border-radius:8px;padding:8px}
+.pick label{display:flex;gap:4px;margin:0;color:var(--tx)}
 </style>
 </head>
 <body>
@@ -80,6 +90,26 @@ select:disabled{opacity:.5}
 <div class="chips" id="cats" role="group" aria-labelledby="catl"></div>
 <div style="margin-top:14px;max-width:220px"><div><label for="n" class="step">3. How many options</label><select id="n"></select></div></div>
 </div>
+
+<details class="c" id="studio" open><summary>AI Design Studio <span id="stCount" class="badge"></span></summary>
+<p class="m" style="word-break:normal;margin-top:0">1) Type the title above. 2) Create the code and give it to any AI. 3) Paste the AI's full reply back here. 4) Pick a design and copy its image prompt.</p>
+<div class="g3"><div><label for="stN">Designs per title</label><select id="stN"><option>4</option><option selected>6</option><option>10</option></select></div>
+<div><label for="stTx">Text on image</label><select id="stTx"><option value="0">No text</option><option value="1">Add title text</option></select></div>
+<div><label for="stMix">Like my wishlist: <b id="stMixV">3</b> of 10</label><input type="range" id="stMix" min="0" max="10" value="3" style="width:100%"></div></div>
+<div class="r"><button type="button" id="stMake">Create code and copy</button></div>
+<textarea id="stCode" rows="5" readonly hidden aria-label="Code for the AI" style="margin-top:8px;font-size:.8rem"></textarea>
+<label for="stPaste" style="margin-top:12px">Paste the AI's reply</label>
+<textarea id="stPaste" rows="4" placeholder="Paste the whole reply here"></textarea>
+<div class="r"><button type="button" id="stRead">Show designs</button></div>
+<div class="m" id="stMsg" aria-live="polite" style="word-break:normal"></div>
+<div class="r" id="stUndoRow" hidden><button type="button" class="g sm" id="stUndo">Undo remove</button></div>
+<div id="stView"></div>
+<details id="stSetsBox"><summary>Saved design sets <span id="stSc"></span></summary><input type="text" id="stFind" placeholder="Search by title" aria-label="Search design sets" style="margin-top:8px"><div id="stSets"></div></details>
+<details id="stWishBox" style="margin-top:8px"><summary>Wishlist <span id="stWc"></span></summary><div id="stWish"></div><div class="r"><button type="button" class="g sm" id="stWclear">Remove all</button></div></details>
+<details id="stAvBox" style="margin-top:8px"><summary>Don't show again <span id="stAc"></span></summary><div id="stAv"></div></details>
+</details>
+
+<div class="c"><div class="ck" style="grid-template-columns:1fr;margin:0"><label><input type="checkbox" id="mv" checked> Maximum variety: new setting, background, hairstyle, face, outfit, light and colours in every option, rotated across generations</label></div></div>
 
 <details class="c"><summary>People, camera and emotion<span class="badge" id="b1"></span></summary>
 <div class="h" style="border:0;margin:0;padding:0">People</div>
@@ -149,7 +179,7 @@ select:disabled{opacity:.5}
 </details>
 
 <details class="c"><summary>Backup</summary>
-<p class="m">Save your history, pools and wording to a file, or load them back here or on another device.</p>
+<p class="m">Save your history, pools, wording, design sets and wishlist to a file, or load them back here or on another device.</p>
 <div class="r"><button id="bx" type="button">Export backup</button><button class="g" id="bi" type="button">Import backup</button></div>
 <input type="file" id="bf" accept="application/json,.json" hidden>
 <div class="m" id="bmsg" aria-live="polite"></div>
@@ -297,12 +327,47 @@ function xnote(st){
  if(st.opts.some(function(q){return q.who&&q.who.some(function(p){return p.age==="child"})}))a.push("Any child appears only in an ordinary, age-appropriate family role.");
  return a.join(" ")}
 
+var VD={"vloc": ["rooftop water-tank corner", "open-air laundry line area", "florist workshop", "pottery studio", "old record shop", "tailor's fitting room", "bicycle repair shop", "plant nursery greenhouse", "community swimming pool edge", "ferry deck", "night market lane", "vegetable market stall", "secondhand furniture store", "photo studio backdrop area", "dance rehearsal room", "art class with easels", "museum gallery bench", "aquarium viewing tunnel", "planetarium lobby", "hardware store aisle", "pharmacy waiting corner", "dentist reception", "bank queue area", "post office counter", "courthouse steps", "university lecture hall", "empty classroom", "science lab bench", "music practice room", "recording booth", "backstage dressing room", "theatre balcony seats", "bowling alley", "arcade corner", "ice cream parlour", "bakery before opening", "food truck side window", "rooftop restaurant", "basement diner", "tea stall under a tree", "hotel corridor with carpet", "hotel room window seat", "guesthouse courtyard", "train sleeper compartment", "tram window seat", "metro escalator", "airport baggage belt", "ferry ticket queue", "car wash bay", "rooftop parking deck", "underpass walkway", "footbridge over traffic", "old stone staircase street", "narrow alley with bicycles", "clock tower square", "fountain plaza", "flea market", "orchard path", "wheat field edge", "pine forest trail", "lotus pond walkway", "rocky riverbank", "hilltop viewpoint", "sand dunes", "snowy roadside", "tea garden slope", "vineyard row", "lakeside wooden jetty", "lighthouse path", "botanical glasshouse", "playground swings at an empty hour", "basketball court", "running track bleachers", "yoga studio", "climbing gym", "stable beside a paddock", "animal shelter", "veterinary waiting room", "home pantry", "attic with boxes", "basement workshop", "bathroom doorway with steamed mirror", "walk-in wardrobe", "home study with stacked files", "sunroom with cane chairs", "front porch steps", "backyard clothes line", "apartment mailbox area", "building security desk", "rooftop vegetable garden", "wedding rental shop", "jewellery counter", "toy store aisle", "stationery shop", "electronics repair counter", "barber shop chair", "salon wash station", "laundromat bench", "petrol pump convenience store", "roadside bus shelter in open country", "construction site edge", "warehouse loading dock", "small factory floor", "newsroom desk", "co-working phone booth", "office fire-exit stairs", "conference room after a meeting", "library basement archive", "community hall with folding chairs", "temple-town steps", "church-side garden wall", "cycle track beside a canal"], "vbg": ["a stack of old suitcases", "potted ferns of uneven heights", "a wall clock slightly tilted", "peeling pastel paint", "exposed brick", "patterned floor tiles", "a half-drawn bamboo blind", "fairy lights partly switched off", "a ladder leaning on the wall", "a pile of folded newspapers", "glass jars on a shelf", "a red bicycle far back", "hanging copper pans", "an arched window", "iron grille shadows", "a striped awning", "a wooden notice board with blank papers", "a sleeping cat far behind", "steam rising from somewhere", "wet footprints on the floor", "a mirror with a cracked corner", "hanging fabric rolls", "a ceiling fan in soft motion blur", "a row of mismatched chairs", "stacked fruit crates", "a tall bookshelf with gaps", "a vintage radio", "blurred passers-by with umbrellas", "wind-blown curtains", "a chalk-marked wall with no readable words", "a spiral staircase", "large terracotta pots", "birds on a wire", "a yellow door", "mosaic wall pieces", "a coat stand", "a fish tank glow", "scattered autumn leaves", "a stone bench with moss", "a distant water tower", "paper lanterns", "a rusted metal gate", "a basket of yarn", "an open toolbox", "a bamboo ladder shelf", "kites in the far sky", "a row of empty glass bottles", "a patchwork cushion pile", "a tiled blue pillar", "a drying umbrella"], "vli": ["soft north-window daylight", "dappled light through leaves", "low sunrise side light", "warm single table lamp", "cool overcast diffuse light", "hard noon light with crisp shadows", "light stripes through blinds", "bounced light off a white wall", "backlight with a thin rim glow", "greenish fluorescent tubes", "mixed warm indoor and cool outdoor light", "candlelight with deep shadows", "paper lantern glow", "soft fridge-door light", "passing vehicle light sweep", "string-light bokeh", "moonlight with a faint cool fill", "orange sodium streetlamp", "skylight from straight above", "firelight flicker", "rain-filtered grey light", "golden backlight with dust specks", "soft pink dusk sky light", "torch beam in a dim room", "light reflected off water", "stage-like single spotlight", "pale winter sun", "stained-glass colour patches", "doorway light into a dark room", "bright airy high-key light"], "vpa": ["warm amber and muted teal", "soft grey and dusty yellow", "deep blue and dim orange", "earthy brown and sage", "cool silver and faint red", "dusty rose and charcoal", "pale green and cream", "navy and honey", "muted purple and warm beige", "faded olive and rust", "coral and mint", "mustard and plum", "terracotta and sky blue", "emerald and ivory", "lavender and slate", "peach and forest green", "crimson and sand", "turquoise and chocolate", "powder blue and tan", "wine and blush", "lemon and graphite", "indigo and copper", "mauve and moss", "tangerine and cream", "ice blue and walnut", "sepia and off-white", "magenta and midnight blue", "khaki and brick red", "aqua and pearl grey", "saffron and teal"], "vln": ["20mm ultra-wide", "24mm wide", "28mm", "35mm", "40mm", "50mm", "70mm", "85mm portrait", "105mm", "135mm telephoto compression"], "vly": ["blurred foreground object with subject behind", "subject framed by a doorway", "reflection layered over the subject", "deep depth with a far background", "tight frame with little background", "strong diagonal composition", "symmetrical frame", "subject on the left third", "subject on the right third", "large negative space above", "frame within a window", "leading lines toward the subject", "subject small in a big space", "over-furniture peek framing", "split frame by a pillar or wall", "triangular arrangement", "layered foreground, middle and background", "off-centre crop at the edge", "shot between two objects", "mirror-based composition", "staircase spiral framing", "low horizon with open sky", "curtain-edge framing", "top-heavy composition"], "vop": ["start with the location", "start with the light", "start with an object", "start with the emotion", "start with the camera angle", "start with the time of day", "start with a character's action", "start with a colour", "start with a texture", "start with the background detail", "start with the weather or air", "start with the distance between people"], "vhw": ["chin-length blunt bob", "long loose waves", "high ponytail", "low messy bun", "side braid", "pixie cut", "shoulder-length curls", "sleek straight hair with middle parting", "half-up half-down", "French braid", "top knot", "curly shag with fringe", "layered lob", "two loose braids", "claw-clip twist", "long straight hair with curtain bangs", "tight natural curls", "braided crown", "low sleek ponytail", "wavy bob with side parting", "headscarf-tied hair", "fishtail braid", "wolf cut", "wet-look combed back", "space buns", "short curly crop", "side-swept long hair", "ribbon-tied low ponytail", "feathered mid-length layers", "messy pencil-pinned bun"], "vhm": ["short textured crop", "side part, neatly combed", "slicked back", "messy medium-length waves", "buzz cut", "curly top with faded sides", "man bun", "shoulder-length straight hair", "quiff", "French crop with short fringe", "middle-parted curtains", "tousled bedhead", "salt-and-pepper short cut", "shaved head with full beard", "afro", "undercut swept to one side", "short curls", "ivy league cut", "shaggy fringe", "low ponytail with stubble", "crew cut", "thick wavy hair pushed back", "receding short cut with trimmed beard", "spiky short hair", "long curls to the jaw"], "vhc": ["jet black", "dark brown", "chestnut", "light brown", "auburn", "copper red", "dark blonde", "ash brown", "black with a few grey strands", "brown with caramel highlights", "silver grey", "honey blonde"], "vhk": ["short bowl cut", "two small pigtails", "soft curls", "neat side part", "little ponytail with a clip", "tousled short hair", "braids with ribbons", "short crop"], "vfa": ["round face with dimples", "sharp jawline", "oval face with thick eyebrows", "square face", "heart-shaped face", "freckled cheeks", "round glasses", "rectangular glasses", "a small mole near the chin", "deep-set eyes", "wide-set eyes", "high cheekbones", "soft full cheeks", "long face with a straight nose", "laugh lines around the eyes", "faint under-eye tiredness", "arched thin eyebrows", "button nose", "prominent nose bridge", "a tiny scar on the eyebrow", "gap-toothed smile", "broad forehead", "hooded eyes", "large expressive eyes"], "vac": ["no accessory", "thin chain necklace", "wristwatch with a leather strap", "small hoop earrings", "stud earrings", "woven bracelet", "reading glasses pushed up", "knit beanie", "baseball cap", "silk neck scarf", "canvas tote bag", "crossbody satchel", "backpack on one shoulder", "headphones around the neck", "hair clip", "signet ring", "stacked thin bangles", "suspenders", "apron", "lanyard with a blank card", "fingerless gloves", "wool muffler", "bucket hat", "brooch", "sunglasses on the head"], "vww": ["wrap dress", "linen shirt and wide trousers", "turtleneck and midi skirt", "denim jacket over a sundress", "oversized blazer and straight jeans", "knit co-ord set", "satin blouse and tailored pants", "dungarees over a striped tee", "hoodie and joggers", "pleated skirt and cardigan", "belted trench coat", "jumpsuit", "peasant blouse and jeans", "pinafore dress over a long-sleeve top", "puffer jacket and leggings", "button-down shirt dress", "cropped sweater and cargo pants", "maxi dress", "polo knit and A-line skirt", "flannel shirt and denim shorts", "long cardigan over a slip dress", "windbreaker and track pants", "tailored vest and trousers", "cable-knit sweater and corduroys", "leather jacket and black jeans", "soft pyjama set", "raincoat and ankle boots", "smock top and culottes", "sweatshirt and denim skirt", "kimono-style robe over loungewear"], "vwm": ["henley and chinos", "linen shirt with rolled sleeves", "turtleneck and tailored trousers", "denim jacket over a tee", "unstructured blazer and jeans", "flannel shirt and work trousers", "hoodie and joggers", "polo and shorts", "crew-neck sweater over a collared shirt", "bomber jacket and cargo pants", "trench coat and slacks", "waistcoat and shirt with loose tie", "rugby shirt and jeans", "corduroy overshirt and tee", "puffer vest over a long-sleeve tee", "cable-knit sweater and corduroys", "leather jacket and dark jeans", "track jacket and track pants", "cardigan and pleated trousers", "plain tee and pyjama bottoms", "raincoat and boots", "mandarin-collar shirt and trousers", "shacket and slim jeans", "fleece pullover and hiking trousers", "suit with open collar", "striped tee and dungarees", "varsity jacket and chinos", "kurta-style long shirt with jeans", "overalls with a work shirt", "quarter-zip and khakis"], "vwk": ["striped tee and shorts", "dungarees and a plain top", "hooded sweatshirt and track pants", "cotton frock with a cardigan", "school-style sweater and trousers", "plain cotton night suit", "raincoat and boots", "checked shirt and jeans"]},VN={"vloc": "Variety: settings", "vbg": "Variety: background details", "vli": "Variety: lighting", "vpa": "Variety: palettes (use \"x and y\")", "vln": "Variety: lenses", "vly": "Variety: composition", "vop": "Variety: prompt openings", "vhw": "Variety: women hairstyles", "vhm": "Variety: men hairstyles", "vhc": "Variety: hair colours", "vhk": "Variety: child hairstyles", "vfa": "Variety: face features", "vac": "Variety: accessories", "vww": "Variety: women outfits", "vwm": "Variety: men outfits", "vwk": "Variety: child outfits"};
+for(var vk in VD){D[vk]=VD[vk];PN[vk]=VN[vk]}
+/* least-recently-used rotation, remembered across visits */
+var LRU=ls("ss_lru")||{seq:0,u:{}},VC={};
+function MV(){return $("mv").checked}
+function fresh(k,r,run){
+ var u=LRU.u[k]||(LRU.u[k]={}),a=shuf(P(k),r);
+ a.sort(function(x,y){return(run[k+"|"+x]||0)-(run[k+"|"+y]||0)||(u[x]||0)-(u[y]||0)});
+ var v=a[0];run[k+"|"+v]=(run[k+"|"+v]||0)+1;u[v]=++LRU.seq;return v}
+function variety(key,st){
+ st.mv=MV()&&!st.co;if(!st.mv)return;
+ var old=HIST.filter(function(h){return h.key===key})[0],V=(VC[key]||(old&&Array.isArray(old.v)&&old.v)||[]).slice(),r=mk(hash(key+"|variety")),run={},made=false;
+ V.forEach(function(v){["loc","bg","li","pa","ln","ly","op"].forEach(function(f){run["v"+f+"|"+v[f]]=1});v.ch.forEach(function(c){for(var f in c)run[(f==="face"?"vfa":f==="acc"?"vac":f==="col"?"vhc":"v"+f)+"|"+c[f]]=1})});
+ st.opts.forEach(function(q,i){
+  if(!V[i]){var v={ch:[]};made=true;
+   ["loc","bg","li","pa","ln","ly","op"].forEach(function(f){v[f]=fresh("v"+f,r,run)});
+   for(var j=0;j<3;j++){var c={};["hw","hm","hk","ww","wm","wk"].forEach(function(f){c[f]=fresh("v"+f,r,run)});c.col=fresh("vhc",r,run);c.face=fresh("vfa",r,run);c.acc=fresh("vac",r,run);v.ch.push(c)}
+   V[i]=v}
+  q.v=V[i]});
+ VC[key]=V;st.v=V;
+ if(made){ls("ss_lru",LRU);if(old){old.v=V;ls("ss_hist",HIST)}}}
+function lookText(q,j){
+ var c=q.v.ch[j],p=(q.who&&q.who[j])||{},f=q.fit&&q.fit[j],oe=$("oe").checked;
+ function side(h,w){return c.col+" hair, "+c[h]+(oe?", wearing "+c[w]:"")}
+ var main=p.age==="child"?side("hk","wk"):p.gender==="woman"?side("hw","ww"):p.gender==="man"?side("hm","wm"):"if woman: "+side("hw","ww")+" / if man: "+side("hm","wm");
+ return main+"; "+(p.age==="child"?"childlike face":c.face)+"; "+(p.age==="child"?"no extra accessory":c.acc)+(oe&&f?"; outfit colour "+f.c+", "+f.p:"")}
+function vrows(q){
+ var v=q.v,a=[];
+ if(!csApplies(q)){if(q.tf)a.push(["Setting",v.loc]);a.push(["Background detail",v.bg])}
+ a.push(["Lighting",v.li],["Palette",v.pa],["Lens",v.ln],["Composition",v.ly],["Prompt opening",v.op]);
+ for(var j=0;j<q.people;j++)a.push(["Look "+L[j],lookText(q,j)]);
+ return a}
+function vline(q){return vrows(q).map(function(p){return" | "+p[0].toLowerCase()+"="+p[1]}).join("")}
+var VNOTE="Every option is a completely new picture with new people. Never reuse a setting, background, hairstyle, face, outfit, colour scheme, pose or camera framing from another option, even if the title is about the same couple. Write each option's listed details into its image prompt in full, because the image generator does not remember earlier prompts. Do not fall back on default choices such as a sofa, a kitchen table, a window with a coffee mug or long dark wavy hair unless listed. If a listed setting truly cannot fit the title, pick another unusual place that no other option uses. A custom scene overrides these details where they conflict. If a character is a child, use only simple age-appropriate hair and clothes. A third character without a listed look must look clearly different from the others.";
 function mkOutfits(key,st,mode){
  var r=mk(hash(key+"|outfit")),pal=st.s2.pal.toLowerCase(),co=st.co,cols=pal.split(" and ");
  var fam=shuf(P("of"),r),pats=shuf(P("pt"),r),combos=shuf(P("ol"),r),dirs=shuf(P("oc"),r),neu=shuf(ON,r),acc=shuf(OA,r),usedD={};
  function k(){return("000"+Math.floor(r()*10000)).slice(-4)}
  st.om=mode;
  st.opts.forEach(function(q,i){
+  if(st.mv){pal=q.v.pa.toLowerCase();cols=pal.split(" and ")}
   var cnt=q.people,g=co?q.loc:(LG[q.loc]||GN.C),f=[],j;
   if(co){
    for(j=0;j<cnt;j++)f.push(fam[(i*2+j)%fam.length]);
@@ -323,6 +388,7 @@ function ofs(q,co){
  q.fit.forEach(function(x,j){var lb=q.fit.length>1?" "+L[j]:"";o+=x.d?" | outfit"+lb+"="+x.d+" in "+x.c+", "+x.p:" | outfit"+lb+" colour="+x.c+" ; pattern="+x.p});
  return o}
 function onote(st){
+ if(st.mv)return"Use the garment, colour and pattern listed in each option. "+cap(WD.s3)+".";
  var m=st.co?"":({match:"Outfit colours are taken from the scene palette. ",contrast:"Outfit colours use a neutral base with an accent that differs from the scene palette. ",free:"Outfit colours are free combinations chosen for each character. "}[st.om]||"");
  return m+(st.tf?(st.x&&st.x.pc?"Choose each garment yourself so it suits the scene and the person. ":"Use only as many outfits as there are characters in your scene (choose one yourself for a third character), and choose each garment yourself so it suits the scene. "):"")+cap(WD.s3)+"."}
 function addOf(q,rows){
@@ -331,6 +397,7 @@ function addOf(q,rows){
  if(q.who)q.who.forEach(function(p){var a=[p.gender,p.age,p.emotion?emoText(p.emotion,q.bl):""].filter(Boolean);if(a.length)rows.push(["Person "+p.id,a.join(", ")])});
  if(emoLine(q))rows.push(["Emotion",emoLine(q)]);
  if(!q.tf&&smoment(q))rows.push(["Story moment",smoment(q)]);
+ if(ST.mv&&q.v){rows=rows.filter(function(r){return!(r[0]==="Shot"&&q.cam)});return rows.concat(vrows(q))}
  if(!q.fit||!$("oe").checked)return rows;
  if(ST.co)rows.push(["Outfit style",q.fit.join(" / ")+" ("+q.fk+")"],["Outfit colour",q.fcol+" ("+q.fck+")"]);
  else q.fit.forEach(function(x,j){rows.push(["Outfit"+(q.fit.length>1?" "+L[j]:""),(x.d?x.d+" in ":"")+x.c+", "+x.p])});
@@ -371,7 +438,7 @@ function genTF(key,n){
  var l2=shuf(P("li"),r),n2=shuf(P("ln"),r),p3=shuf(P("pa"),r),y2=shuf(P("ly"),r),o2=shuf(P("op"),r);
  var s2={light:l2[0],lens:n2[0],pal:p3[0],lay:y2[0],open:o2[0]};
  var dg=k()+k()+k()+"-"+k()+k()+k();
- var st={key:key,n:n,co:false,tf:true,cat:CAT,opts:o,s2:s2,dg:dg,skip:{}};applyX(key,st,getX());fitMoments(B,st);mkOutfits(key,st,$("om").value);return st}
+ var st={key:key,n:n,co:false,tf:true,cat:CAT,opts:o,s2:s2,dg:dg,skip:{}};applyX(key,st,getX());fitMoments(B,st);variety(key,st);mkOutfits(key,st,$("om").value);return st}
 function gen(key,n,co){
  var r=mk(hash(key)),nr=$("nr").checked;
  var L=shuf(P("loc"),r),T=shuf(P("tm"),r),S=shuf(P("sh"),r),H=shuf(P("hk"),r),i;
@@ -391,10 +458,10 @@ function gen(key,n,co){
  if(nr&&!co){o.forEach(function(q){used.loc[q.loc]=1;used.hk[q.hook]=1});
   if(Object.keys(used.loc).length>=P("loc").length)used.loc={};
   if(Object.keys(used.hk).length>=P("hk").length)used.hk={}}
- var st={key:key,n:n,co:co,opts:o,s2:s2,dg:dg,skip:{}};applyX(key,st,getX());mkOutfits(key,st,$("om").value);return st
+ var st={key:key,n:n,co:co,opts:o,s2:s2,dg:dg,skip:{}};applyX(key,st,getX());variety(key,st);mkOutfits(key,st,$("om").value);return st
 }
 
-function line(q,co){return line0(q,co)+(q.tf?"":extra(q))+(!q.tf&&smoment(q)?" | story moment="+smoment(q):"")+(q.fit&&$("oe").checked?ofs(q,co):"")}
+function line(q,co){return line0(q,co)+(q.tf?"":extra(q))+(!q.tf&&smoment(q)?" | story moment="+smoment(q):"")+(q.v&&ST.mv?vline(q):q.fit&&$("oe").checked?ofs(q,co):"")}
 function line0(q,co){if(q.tf)return tfline(q);
  return co?"Option "+q.n+": location category="+q.loc+" (key "+q.lk+") | time=any time of day (key "+q.tk+") | "+(q.cam?camText(q):"shot=any fresh camera shot (key "+q.sk+")")+" | people="+peopleText(q)+" | hook family="+q.hook+" (key "+q.hk+") | wildcard="+q.wild+" (key "+q.wk+")"
  :"Option "+q.n+": location="+q.loc+" | time="+q.time+" | "+(q.cam?camText(q):"shot="+q.shot)+" | people="+peopleText(q)+" | hook family="+q.hook+" | wildcard="+q.wild+" (key "+q.wk+")"}
@@ -404,7 +471,8 @@ function fText(st,t){
  vis(st).forEach(function(q){o+="TITLE: "+(t||"(type your title here)")+"\n"+line(q,st.co)+"\n\n"});
  if(xnote(st))o+="\nSCENE NOTE: "+xnote(st)+"\n";
  if($("oe").checked)o+="\nOUTFIT NOTE: "+onote(st)+"\n";
- if($("s2").checked){o+="\nSTEP 2 CONSTRAINTS ("+WD.s2+"):\n"+s2line(st.s2)+"\n";
+ if(st.mv)o+="\nNO-REPEAT RULE: "+VNOTE+"\n";
+ if($("s2").checked&&!st.mv){o+="\nSTEP 2 CONSTRAINTS ("+WD.s2+"):\n"+s2line(st.s2)+"\n";
   if(st.co)o+="(Category-only mode: the Step 2 values above are only directions; invent the specifics. Keys: "+st.s2.keys.join(" ")+")\n"}
  if($("dg").checked)o+="\nWILDCARD SEED DIGITS: "+st.dg+"\n";
  return o}
@@ -413,7 +481,8 @@ function fMd(st,t){
  vis(st).forEach(function(q){o+="- **TITLE:** "+(t||"(type your title here)")+"\n  "+line(q,st.co)+"\n"});
  if(xnote(st))o+="\n**Scene note:** "+xnote(st)+"\n";
  if($("oe").checked)o+="\n**Outfit note:** "+onote(st)+"\n";
- if($("s2").checked){o+="\n## Step 2 constraints\n\n"+cap(WD.s2)+".\n\n- lighting: "+st.s2.light+"\n- lens: "+st.s2.lens+"\n- palette: "+st.s2.pal+"\n- layering: "+st.s2.lay+"\n- opening: "+st.s2.open+"\n";
+ if(st.mv)o+="\n**No-repeat rule:** "+VNOTE+"\n";
+ if($("s2").checked&&!st.mv){o+="\n## Step 2 constraints\n\n"+cap(WD.s2)+".\n\n- lighting: "+st.s2.light+"\n- lens: "+st.s2.lens+"\n- palette: "+st.s2.pal+"\n- layering: "+st.s2.lay+"\n- opening: "+st.s2.open+"\n";
   if(st.co)o+="- keys: "+st.s2.keys.join(" ")+"\n"}
  if($("dg").checked)o+="\n**Wildcard seed digits:** "+st.dg+"\n";
  return o}
@@ -431,7 +500,8 @@ function fJson(st,t){
  d.step1_options=d.step1_options.map(function(x){return Object.assign({title:t},x)});
  vis(st).forEach(function(q,i){if(!q.tf&&smoment(q))d.step1_options[i].story_moment=smoment(q)});
  if($("oe").checked){vis(st).forEach(function(q,i){d.step1_options[i].outfits=st.co?{style:q.fit,style_key:q.fk,colour_direction:q.fcol,colour_key:q.fck}:q.fit.map(function(x){return st.tf?{colour:x.c,pattern:x.p}:{dress:x.d,colour:x.c,pattern:x.p}})});d.outfit_note=onote(st)}
- if($("s2").checked)d.step2={lighting:st.s2.light,lens:st.s2.lens,palette:st.s2.pal,layering:st.s2.lay,opening:st.s2.open,keys:st.s2.keys||[]};
+ if(st.mv){vis(st).forEach(function(q,i){var o=d.step1_options[i];delete o.outfits;o.variety={};vrows(q).forEach(function(p){o.variety[p[0]]=p[1]})});d.no_repeat_rule=VNOTE}
+ if($("s2").checked&&!st.mv)d.step2={lighting:st.s2.light,lens:st.s2.lens,palette:st.s2.pal,layering:st.s2.lay,opening:st.s2.open,keys:st.s2.keys||[]};
  if($("dg").checked)d.wildcard_seed_digits=st.dg;
  return JSON.stringify(d,null,2)}
 function CSC(){return $("cs").value.replace(/\s*\n\s*/g," ").trim()}
@@ -466,7 +536,7 @@ function cards(){
  ST.opts.forEach(function(q){
   card("Option "+q.n,addOf(q,q.tf?[["Time",q.time],["Shot",q.shot]].concat(smoment(q)?[["Story moment",smoment(q)]]:[],[["Wildcard",q.wild+" ("+q.wk+")"]]):ST.co?[["Location category",q.loc+" ("+q.lk+")"],["Time","any time of day ("+q.tk+")"],["Shot","any fresh camera shot ("+q.sk+")"],["People",""+q.people],["Hook family",q.hook+" ("+q.hk+")"],["Wildcard",q.wild+" ("+q.wk+")"]]
   :[["Location",q.loc],["Time",q.time],["Shot",q.shot],["People",""+q.people],["Hook",q.hook],["Wildcard",q.wild+" ("+q.wk+")"]]),"TITLE: "+($("t").value.trim()||"(type your title here)")+"\n"+line(q,ST.co),q.n)});
- if($("s2").checked){var r=[["Lighting",ST.s2.light],["Lens",ST.s2.lens],["Palette",ST.s2.pal],["Layering",ST.s2.lay],["Opening",ST.s2.open]];if(ST.co)r.push(["Keys",ST.s2.keys.join(" ")]);card("Step 2",r,s2line(ST.s2))}
+ if($("s2").checked&&!ST.mv){var r=[["Lighting",ST.s2.light],["Lens",ST.s2.lens],["Palette",ST.s2.pal],["Layering",ST.s2.lay],["Opening",ST.s2.open]];if(ST.co)r.push(["Keys",ST.s2.keys.join(" ")]);card("Step 2",r,s2line(ST.s2))}
  if($("dg").checked)card("Wildcard seed digits",[["Digits",ST.dg]],ST.dg)}
 
 function render(){
@@ -476,7 +546,7 @@ function render(){
 function render0(){var k=Object.keys(ST.skip).length;
  $("meta").textContent="Seed: "+ST.key+" ("+ST.src+")"+(ST.tf?", title-first"+(ST.cat?" ("+CATN(ST.cat)+")":""):ST.co?", category-only":"")+", "+ST.n+" options"+(k?", "+k+" left out":"")}
 
-function savePrefs(){ls("ss_prefs",{x:getX(),n:$("n").value,fm:$("fm").value,co:$("co").checked,nr:$("nr").checked,s2:$("s2").checked,dg:$("dg").checked,ac:$("ac").checked,oe:$("oe").checked,om:$("om").value,sm:$("sm").value,bm:$("bm").checked,cm:$("cm").value,sc:$("sc").checked,cat:CAT,th:PF.th||"auto"})}
+function savePrefs(){ls("ss_prefs",{x:getX(),n:$("n").value,fm:$("fm").value,co:$("co").checked,nr:$("nr").checked,s2:$("s2").checked,dg:$("dg").checked,ac:$("ac").checked,oe:$("oe").checked,om:$("om").value,sm:$("sm").value,bm:$("bm").checked,cm:$("cm").value,sc:$("sc").checked,mv:$("mv").checked,cat:CAT,th:PF.th||"auto"})}
 
 function run(forced,src,nohist){
  var typed=$("ms").value.trim(),key=forced||typed||tkey();
@@ -485,7 +555,7 @@ function run(forced,src,nohist){
  if(!nohist){
   var old=HIST.filter(function(h){return h.key===key})[0];
   HIST=HIST.filter(function(h){return h.key!==key});
-  HIST.unshift({key:key,cat:CAT,title:$("t").value.trim().slice(0,200),n:ST.n,co:$("co").checked,tf:ST.tf?1:0,t:Date.now(),fav:old?old.fav:0,x:ST.x});
+  HIST.unshift({key:key,cat:CAT,title:$("t").value.trim().slice(0,200),n:ST.n,co:$("co").checked,tf:ST.tf?1:0,t:Date.now(),fav:old?old.fav:0,x:ST.x,v:ST.v});
   while(HIST.length>60){var ix=-1;for(var i=HIST.length-1;i>=0;i--)if(!HIST[i].fav){ix=i;break}if(ix<0)break;HIST.splice(ix,1)}
   ls("ss_hist",HIST);hist()}
  render()}
@@ -501,7 +571,7 @@ function hist(){
   i.appendChild(el("span","m",(h.title||"No title")+", "+h.n+" options"+(h.tf?", title-first"+(h.cat?" ("+CATN(h.cat)+")":""):h.co?", category-only":"")+", "+new Date(h.t).toLocaleString()));
   var hb=el("div","hb"),a=el("button","g sm","Replay"),s=el("button","g sm",h.fav?"Unstar":"Star"),d=el("button","g sm","Remove");
   a.type=s.type=d.type="button";
-  a.onclick=function(){setX(h.x);setCat(h.cat||"");$("sm").value=h.tf?"tf":"classic";applyMode();$("n").value=h.n;$("co").checked=!!h.co;if(h.title)$("t").value=h.title;$("ms").value="";savePrefs();run(h.key,"from history");window.scrollTo({top:0,behavior:"smooth"})};
+  a.onclick=function(){$("mv").checked=!!h.v;setX(h.x);setCat(h.cat||"");$("sm").value=h.tf?"tf":"classic";applyMode();$("n").value=h.n;$("co").checked=!!h.co;if(h.title)$("t").value=h.title;$("ms").value="";savePrefs();run(h.key,"from history");window.scrollTo({top:0,behavior:"smooth"})};
   s.onclick=function(){h.fav=h.fav?0:1;ls("ss_hist",HIST);hist()};
   d.onclick=function(){HIST=HIST.filter(function(x){return x!==h});ls("ss_hist",HIST);hist()};
   hb.appendChild(a);hb.appendChild(s);hb.appendChild(d);row.appendChild(i);row.appendChild(hb);b.appendChild(row)})}
@@ -534,7 +604,7 @@ function setView(v){
  if(PF.fm)$("fm").value=PF.fm;
  $("co").checked=!!PF.co;$("nr").checked=!!PF.nr;
  $("s2").checked=PF.s2!==false;$("dg").checked=PF.dg!==false;
- $("ac").checked=!!PF.ac;$("oe").checked=PF.oe!==false;if(PF.om)$("om").value=PF.om;$("sm").value=PF.sm||"tf";$("cm").value=PF.cm||"all";$("sc").checked=PF.sc!==false;$("bm").checked=PF.bm!==false;applyMode();setX(PF.x);theme();buildPools();wordsUI();hist()})();
+ $("ac").checked=!!PF.ac;$("oe").checked=PF.oe!==false;if(PF.om)$("om").value=PF.om;$("sm").value=PF.sm||"tf";$("cm").value=PF.cm||"all";$("sc").checked=PF.sc!==false;$("bm").checked=PF.bm!==false;$("mv").checked=PF.mv!==false;applyMode();setX(PF.x);theme();buildPools();wordsUI();hist()})();
 
 $("go").onclick=function(){$("ms").value="";run();if($("ac").checked)cp($("out").value,$("cp"))};
 $("rp").onclick=function(){var v=$("ms").value.trim();if(!v){$("meta").textContent="Type a seed in the replay box first.";$("ms").focus();return}run(v,"manual")};
@@ -561,6 +631,7 @@ function applyMode(){
  [["co",tf],["nr",tf],["bm",!tf]].forEach(function(x){$(x[0]).disabled=x[1];$(x[0]).parentNode.style.opacity=x[1]?".5":""})}
 $("sm").onchange=function(){savePrefs();applyMode();if(ST)run(ST.key,ST.src,true)};
 $("ac").onchange=savePrefs;
+$("mv").onchange=function(){savePrefs();if(ST)run(ST.key,ST.src,true)};
 function xChanged(){syncUI();savePrefs();if(ST)run(ST.key,ST.src,true);}
 XK.concat("bl").forEach(function(id){$(id).onchange=xChanged});
 $("xr").onclick=function(){setX({});xChanged()};
@@ -571,7 +642,7 @@ function oneLine(v){return v.replace(/\s*\n\s*/g," ").trim()}
 $("ws").onclick=function(){WD={s1:oneLine($("w1").value)||WD0.s1,s2:oneLine($("w2").value)||WD0.s2,s3:oneLine($("w3").value)||WD0.s3,s4:oneLine($("w4").value)||WD0.s4};ls("ss_words",WD);wordsUI();render();$("meta").textContent="Wording saved."};
 $("wr").onclick=function(){WD=Object.assign({},WD0);ls("ss_words",WD);wordsUI();render();$("meta").textContent="Original wording restored."};
 $("bx").onclick=function(){
- var d={app:"scene-seed-tool",v:2,hist:HIST,pools:X,words:WD};
+ var d={app:"scene-seed-tool",v:2,hist:HIST,pools:X,words:WD,studio:Studio.data()};
  var a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:"application/json"}));a.download="scene-seed-backup-"+tkey().slice(0,8)+".json";
  document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000);$("bmsg").textContent="Backup downloaded."};
 $("bi").onclick=function(){$("bf").click()};
@@ -579,17 +650,17 @@ $("bf").onchange=function(){
  var f=this.files[0],inp=this;if(!f)return;var rd=new FileReader();
  rd.onload=function(){try{
   var d=JSON.parse(rd.result);if(!d||d.app!=="scene-seed-tool")throw 0;
-  if(Array.isArray(d.hist))HIST=d.hist.filter(function(h){return h&&typeof h.key==="string"}).slice(0,60).map(function(h){return{key:h.key,title:(""+(h.title||"")).slice(0,200),n:+h.n||9,co:!!h.co,tf:h.tf?1:0,cat:(typeof h.cat==="string"?h.cat:""),t:+h.t||Date.now(),fav:h.fav?1:0,x:(h.x&&typeof h.x==="object")?h.x:{}}});
+  if(Array.isArray(d.hist))HIST=d.hist.filter(function(h){return h&&typeof h.key==="string"}).slice(0,60).map(function(h){return{key:h.key,title:(""+(h.title||"")).slice(0,200),n:+h.n||9,co:!!h.co,tf:h.tf?1:0,cat:(typeof h.cat==="string"?h.cat:""),t:+h.t||Date.now(),fav:h.fav?1:0,x:(h.x&&typeof h.x==="object")?h.x:{},v:(Array.isArray(h.v)&&h.v.every(function(v){return v&&Array.isArray(v.ch)&&v.ch.length===3}))?h.v:undefined}});
   if(d.pools&&typeof d.pools==="object"){var nx={};for(var k in PN)if(Array.isArray(d.pools[k])){var arr=d.pools[k].filter(function(v){return typeof v==="string"&&v.trim()}).map(function(v){return v.trim()});if(arr.length)nx[k]=arr}X=nx}
   if(d.words&&typeof d.words==="object")WD={s1:typeof d.words.s1==="string"&&d.words.s1.trim()?oneLine(d.words.s1):WD0.s1,s2:typeof d.words.s2==="string"&&d.words.s2.trim()?oneLine(d.words.s2):WD0.s2,s3:typeof d.words.s3==="string"&&d.words.s3.trim()?oneLine(d.words.s3):WD0.s3,s4:typeof d.words.s4==="string"&&d.words.s4.trim()?oneLine(d.words.s4):WD0.s4};
-  ls("ss_hist",HIST);ls("ss_pools",X);ls("ss_words",WD);buildPools();wordsUI();hist();if(ST)run(ST.key,ST.src,true);
+  Studio.merge(d.studio);ls("ss_hist",HIST);ls("ss_pools",X);ls("ss_words",WD);buildPools();wordsUI();hist();if(ST)run(ST.key,ST.src,true);
   $("bmsg").textContent="Backup loaded: "+HIST.length+" seeds in history."
  }catch(e){$("bmsg").textContent="That file is not a valid Scene Seed backup."}
  inp.value=""};
  rd.readAsText(f)};
 document.addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();$("go").click()}});
 /* reset everything on the form; history, your pools, wording and theme are kept */
-var VALS=["t","cs","ms","n","fm","sm","om","cm"],CHKS=["co","nr","s2","dg","bm","oe","ac","sc"],SNAP=null;
+var VALS=["t","cs","ms","n","fm","sm","om","cm"],CHKS=["co","nr","s2","dg","bm","oe","ac","sc","mv"],SNAP=null;
 function badges(){
  var x=getX(),k=Object.keys(x).length;$("b1").textContent=k?k+" set":"";
  $("b2").textContent=CSC()?"added":""}
@@ -611,6 +682,157 @@ $("un").onclick=function(){
  badges()})});
 run();
 badges();
+
+/* ---------- AI Design Studio ---------- */
+var Studio=(function(){
+var ASP={ch:"Characters",ex:"Expressions",si:"Situation"},S={sets:[],wish:[],avoid:[],opt:{n:6,tx:"0",mix:3},pend:{}},DB=null,cur=null,undo=null,ready=false;
+function msg(t){$("stMsg").textContent=t}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function str(v,n){return(typeof v==="string"?v:typeof v==="number"?""+v:"").trim().slice(0,n||600)}
+function arr(v){return Array.isArray(v)?v:[]}
+function save(){
+ if(!ready)return;
+ function fail(){msg("Could not save in this browser. Use Export backup so nothing is lost.")}
+ if(DB){try{var t=DB.transaction("kv","readwrite");t.objectStore("kv").put(S,"state");t.onerror=t.onabort=fail}catch(e){fail()}}
+ else{try{localStorage.setItem("ss_studio",JSON.stringify(S))}catch(e){fail()}}}
+function adopt(d){if(d&&typeof d==="object"){S.sets=arr(d.sets);S.wish=arr(d.wish);S.avoid=arr(d.avoid);S.opt=Object.assign(S.opt,d.opt);S.pend=d.pend||{}}}
+function load(){
+ function done(d){adopt(d);ready=true;$("stN").value=S.opt.n;$("stTx").value=S.opt.tx;$("stMix").value=S.opt.mix;$("stMixV").textContent=S.opt.mix;cur=S.sets[0]||null;draw()}
+ function fallback(){DB=null;var d=null;try{d=JSON.parse(localStorage.getItem("ss_studio"))}catch(e){}done(d)}
+ try{var q=indexedDB.open("scene-seed-studio",1);
+  q.onupgradeneeded=function(){q.result.createObjectStore("kv")};
+  q.onerror=fallback;
+  q.onsuccess=function(){DB=q.result;var g=DB.transaction("kv").objectStore("kv").get("state");g.onsuccess=function(){done(g.result)};g.onerror=fallback}
+ }catch(e){fallback()}}
+function liked(){return S.wish.filter(function(w){return!w.off})}
+function aspText(d,k){
+ if(k==="ch")return d.ch.map(function(c){return[c.who,c.hair,c.outfit,c.look].filter(Boolean).join(", ")}).join(" + ");
+ if(k==="ex")return[d.expression,d.body].filter(Boolean).join("; ");
+ return d.situation||d.scene}
+function wline(w){return Object.keys(ASP).filter(function(k){return w.asp[k]}).map(function(k){return ASP[k].toLowerCase()+": "+w.asp[k]}).join(" | ")}
+function buildCode(){
+ var title=$("t").value.trim(),n=+$("stN").value,tx=$("stTx").value==="1",mix=+$("stMix").value;
+ var W=liked().slice().sort(function(){return Math.random()-.5}).slice(0,6),k=W.length&&mix?Math.max(1,Math.round(n*mix/10)):0,id=uid(),L=[];
+ L.push("You are an art director. Create "+n+" clearly different image designs for this blog title.","TITLE: "+title);
+ if(CAT)L.push("STORY CATEGORY: "+CATN(CAT));
+ L.push("","RULES","- Every design must show the title's own situation, in a realistic everyday way.","- No two designs may share a setting, hairstyle, outfit, colour scheme, pose or camera framing.","- Each prompt must be complete on its own (80-150 words), because the image generator remembers nothing.",
+  tx?"- Each image carries a short readable text taken from the title. Put it in overlay_text and describe it in the prompt.":"- No text, letters, logos or watermarks in the image. Leave overlay_text empty.");
+ if(k){L.push("","WISHLIST: "+k+" of the "+n+" designs must feel SOMEWHAT similar to one wishlist item, only in the aspects listed for it. Make everything else in that design new, and never copy it word for word. Put the item's code in from_wishlist. The other "+(n-k)+" designs must not resemble the wishlist.");
+  W.forEach(function(w,i){L.push("W"+(i+1)+" -> "+wline(w))})}
+ else if(S.wish.length)L.push("","Leave from_wishlist empty.");
+ if(S.avoid.length){L.push("","NEVER USE ANYTHING LIKE THESE:");S.avoid.slice(0,15).forEach(function(w){L.push("- "+wline(w))})}
+ var used=[];S.sets.some(function(set){set.designs.forEach(function(d){if(used.length<30)used.push([d.setting,d.ch.map(function(c){return c.hair}).filter(Boolean).join(" / ")].filter(Boolean).join(" - "))});return used.length>=30});
+ if(used.length)L.push("","ALREADY USED EARLIER, do not repeat these settings or hairstyles"+(k?" (wishlist aspects are the only exception)":"")+":",used.map(function(u){return"- "+u}).join("\n"));
+ L.push("","REPLY with only one JSON code block in exactly this shape, with "+n+" items in designs. layout.people x is the horizontal position 0-100 and size is the height 20-100. text_area is top, bottom, left, right or none. palette holds 3 hex colours.",
+ "```json",JSON.stringify({request_id:id,title:title,designs:[{name:"",scene:"",setting:"",situation:"",characters:[{who:"",hair:"",outfit:"",look:""}],expression:"",body_language:"",camera:"",palette:["#000000","#888888","#ffffff"],layout:{people:[{x:35,size:70}],text_area:tx?"top":"none"},overlay_text:"",from_wishlist:[],prompt:""}]},null,1),"```");
+ var ids=Object.keys(S.pend);while(ids.length>19)delete S.pend[ids.shift()];
+ S.pend[id]={title:title,w:W.map(function(w){return w.id})};save();
+ return L.join("\n")}
+function parse(t){
+ var m=t.match(/```(?:json)?\s*([\s\S]*?)```/i),body=m&&m[1].indexOf("{")>-1?m[1]:t,a=body.indexOf("{"),b=body.lastIndexOf("}");
+ if(a<0||b<a)throw new Error("No design data found. Copy the whole reply, including the part inside { }.");
+ body=body.slice(a,b+1);
+ var tries=[body,body.replace(/,\s*([}\]])/g,"$1"),body.replace(/[“”]/g,'"').replace(/,\s*([}\]])/g,"$1")];
+ for(var i=0;i<tries.length;i++)try{return JSON.parse(tries[i])}catch(e){}
+ throw new Error("The reply is cut off or not valid. Ask the AI: \"send the complete JSON again in one code block\".")}
+function norm(x){
+ x=x||{};var lay=x.layout||{};
+ return{id:uid(),name:str(x.name,80),scene:str(x.scene),setting:str(x.setting,200),situation:str(x.situation,300),expression:str(x.expression,200),body:str(x.body_language,200),camera:str(x.camera,200),
+  ch:arr(x.characters).slice(0,4).map(function(c){c=c||{};return{who:str(c.who,80),hair:str(c.hair,120),outfit:str(c.outfit,160),look:str(c.look,160)}}),
+  pal:arr(x.palette).filter(function(c){return/^#[0-9a-f]{6}$/i.test(c)}).slice(0,5),
+  people:arr(lay.people).slice(0,4).map(function(p){p=p||{};return{x:Math.max(5,Math.min(95,+p.x||50)),size:Math.max(20,Math.min(100,+p.size||60))}}),
+  area:str(lay.text_area,10).toLowerCase(),text:str(x.overlay_text,200),from:arr(x.from_wishlist).map(function(v){return str(v,6)}).filter(Boolean),prompt:str(x.prompt,4000),done:0,thumb:""}}
+function read(){
+ var raw=$("stPaste").value.trim();if(!raw){msg("Paste the AI's reply first.");return}
+ var j;try{j=parse(raw)}catch(e){msg(e.message);return}
+ var list=arr(j.designs).map(norm).filter(function(d){return d.prompt});
+ if(!list.length){msg("The reply has no designs with a prompt. Give the AI the code again.");return}
+ var rid=str(j.request_id,40),pend=S.pend[rid]||{},sig=list.map(function(d){return d.prompt}).join("|");
+ var old=S.sets.filter(function(s){return s.designs.map(function(d){return d.prompt}).join("|")===sig})[0];
+ if(old){cur=old;draw();msg("These designs were already saved. Opened them.");return}
+ cur={id:uid(),title:pend.title||str(j.title,200)||$("t").value.trim(),t:Date.now(),star:0,designs:list};
+ S.sets.unshift(cur);save();$("stPaste").value="";draw();msg(list.length+" designs saved.")}
+function sketch(d){
+ var NS="http://www.w3.org/2000/svg",g=document.createElementNS(NS,"svg");g.setAttribute("viewBox","0 0 100 100");g.setAttribute("role","img");g.setAttribute("aria-label","Rough layout sketch");
+ function add(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);g.appendChild(e);return e}
+ var c=d.pal.length?d.pal:["#cbd5e1","#64748b","#1e293b"],bg=c[0],fg=c[1]||"#64748b",hi=c[2]||fg;
+ add("rect",{width:100,height:100,fill:bg});add("rect",{y:76,width:100,height:24,fill:hi,opacity:.35});
+ d.people.forEach(function(p,i){var h=p.size*.8,r=h*.14,y=96-h,f=i%2?hi:fg;
+  add("circle",{cx:p.x,cy:y+r,r:r,fill:f,stroke:"#fff","stroke-width":.8});
+  add("path",{d:"M"+(p.x-h*.2)+" 100 Q"+(p.x-h*.2)+" "+(y+r*2)+" "+p.x+" "+(y+r*2)+" Q"+(p.x+h*.2)+" "+(y+r*2)+" "+(p.x+h*.2)+" 100Z",fill:f,stroke:"#fff","stroke-width":.8})});
+ var box={top:[8,5,84,18],bottom:[8,78,84,17],left:[4,20,32,40],right:[64,20,32,40]}[d.area];
+ if(box&&d.text){add("rect",{x:box[0],y:box[1],width:box[2],height:box[3],rx:3,fill:"#fff",opacity:.85});add("text",{x:box[0]+box[2]/2,y:box[1]+box[3]/2+2.5,"text-anchor":"middle","font-size":7,fill:"#222"}).textContent="TEXT"}
+ return g}
+function btn(t,f,on){var b=el("button","g sm",t);b.type="button";if(on!=null)b.setAttribute("aria-pressed",!!on);b.onclick=f;return b}
+function find(list,id){return list.filter(function(w){return w.id===id})[0]}
+function remove(list,item,label){
+ var i=list.indexOf(item);if(i<0)return;list.splice(i,1);undo={list:list,i:i,items:[item]};$("stUndoRow").hidden=false;save();draw();msg(label+" removed.")}
+function picker(card,d,bucket,verb){
+ var old=card.querySelector(".pick");if(old)old.remove();
+ var box=el("div","pick"),cks={};box.appendChild(el("b",null,verb));
+ Object.keys(ASP).forEach(function(k){if(!aspText(d,k))return;var l=el("label"),c=el("input");c.type="checkbox";c.checked=true;cks[k]=c;l.appendChild(c);l.appendChild(document.createTextNode(ASP[k]));box.appendChild(l)});
+ box.appendChild(btn("Save",function(){var a={},any=0;for(var k in cks)if(cks[k].checked){a[k]=aspText(d,k);any=1}
+  if(!any){msg("Tick at least one: characters, expressions or situation.");return}
+  var other=bucket==="wish"?"avoid":"wish";S[other]=S[other].filter(function(w){return w.id!==d.id});
+  S[bucket].unshift({id:d.id,name:d.name||d.setting||"Design",asp:a,off:0});save();draw();msg(bucket==="wish"?"Added to wishlist. It will shape your next code.":"Noted. Your next code will avoid this.")}));
+ box.appendChild(btn("Cancel",function(){box.remove()}));card.appendChild(box)}
+function thumb(d,file){
+ var url=URL.createObjectURL(file),im=new Image();
+ im.onload=function(){var k=Math.min(1,360/Math.max(im.width,im.height)),c=el("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);d.thumb=c.toDataURL("image/jpeg",.72);d.done=1;URL.revokeObjectURL(url);save();draw()};
+ im.onerror=function(){URL.revokeObjectURL(url);msg("That file is not a readable image.")};im.src=url}
+function card(d,i){
+ var c=el("div","sd"+(d.done?" done":"")),w=find(S.wish,d.id),a=find(S.avoid,d.id);
+ c.appendChild(el("b",null,(i+1)+". "+(d.name||"Design")+(d.from.length?"  ❤ inspired by wishlist":"")));
+ c.appendChild(sketch(d));
+ var sw=el("div","sw");d.pal.forEach(function(x){var t=el("i");t.style.background=x;sw.appendChild(t)});c.appendChild(sw);
+ var dl=el("dl");[["Scene",d.scene||d.situation],["Setting",d.setting],["People",aspText(d,"ch")],["Feeling",aspText(d,"ex")],["Camera",d.camera],["Text",d.text]].forEach(function(p){if(p[1]){dl.appendChild(el("dt",null,p[0]));dl.appendChild(el("dd",null,p[1]))}});c.appendChild(dl);
+ var det=el("details");det.appendChild(el("summary",null,"Full prompt"));det.appendChild(el("p",null,d.prompt));c.appendChild(det);
+ var r=el("div","r");
+ var cb=el("button","sm","Copy prompt");cb.type="button";cb.onclick=function(){cp(d.prompt,cb)};r.appendChild(cb);
+ r.appendChild(btn(w?"❤ In wishlist":"♡ Wishlist",function(){if(w)remove(S.wish,w,"Wishlist item");else picker(c,d,"wish","What did you like?")},w));
+ r.appendChild(btn("👎",function(){if(a)remove(S.avoid,a,"Block");else picker(c,d,"avoid","What to avoid?")},a));
+ r.lastChild.setAttribute("aria-label","Don't show again");
+ r.appendChild(btn(d.done?"✓ Image made":"Mark image made",function(){d.done=d.done?0:1;save();draw()},d.done));
+ var f=el("input");f.type="file";f.accept="image/*";f.hidden=true;f.onchange=function(){if(f.files[0])thumb(d,f.files[0])};
+ r.appendChild(btn(d.thumb?"Change picture":"Add picture",function(){f.click()}));r.appendChild(f);c.appendChild(r);
+ if(/^data:image\//.test(d.thumb)){var im=el("img");im.src=d.thumb;im.alt="Saved picture";c.appendChild(im)}
+ return c}
+function row(title,sub,btns){var r=el("div","hr"),i=el("div","hi");i.appendChild(el("span",null,title));i.appendChild(el("span","m",sub));var h=el("div","hb");btns.forEach(function(b){h.appendChild(b)});r.appendChild(i);r.appendChild(h);return r}
+function drawSets(){
+ var b=$("stSets"),q=$("stFind").value.trim().toLowerCase();b.textContent="";
+ S.sets.filter(function(s){return!q||s.title.toLowerCase().indexOf(q)>-1}).sort(function(x,y){return y.star-x.star||y.t-x.t}).forEach(function(s){
+  b.appendChild(row((s.star?"★ ":"")+(s.title||"No title"),s.designs.length+" designs, "+new Date(s.t).toLocaleString(),[
+   btn("Open",function(){cur=s;draw();$("stView").scrollIntoView()}),btn(s.star?"Unstar":"Star",function(){s.star=s.star?0:1;save();draw()}),btn("Remove",function(){if(cur===s)cur=null;remove(S.sets,s,"Design set")})]))})}
+function draw(){
+ var v=$("stView");v.textContent="";
+ if(cur&&S.sets.indexOf(cur)<0)cur=null;
+ if(cur){v.appendChild(el("p","step",cur.title||"Designs"));var g=el("div","sg");cur.designs.forEach(function(d,i){g.appendChild(card(d,i))});v.appendChild(g)}
+ drawSets();
+ var w=$("stWish");w.textContent="";
+ if(!S.wish.length)w.appendChild(el("p","m","Tap Wishlist on any design you like."));
+ S.wish.forEach(function(x){w.appendChild(row(x.name+(x.off?" (paused)":""),wline(x),[btn(x.off?"Resume":"Pause",function(){x.off=x.off?0:1;save();draw()}),btn("Remove",function(){remove(S.wish,x,"Wishlist item")})]))});
+ var a=$("stAv");a.textContent="";
+ S.avoid.forEach(function(x){a.appendChild(row(x.name,wline(x),[btn("Remove",function(){remove(S.avoid,x,"Block")})]))});
+ $("stSc").textContent="("+S.sets.length+")";$("stWc").textContent="("+S.wish.length+")";$("stAc").textContent="("+S.avoid.length+")";
+ $("stCount").textContent=S.sets.length?S.sets.length+" saved":"";$("stWclear").hidden=!S.wish.length}
+$("stMake").onclick=function(){
+ if(!ready){msg("Still loading saved data. Try again in a moment.");return}
+ if(!$("t").value.trim()){msg("Type a blog title first.");$("t").focus();return}
+ var c=$("stCode");c.value=buildCode();c.hidden=false;cp(c.value,this);msg("Give this code to your AI, then paste its reply below.")};
+$("stRead").onclick=function(){if(ready)read()};
+$("stUndo").onclick=function(){if(!undo)return;var u=undo;u.items.forEach(function(x,k){if(u.list.indexOf(x)<0)u.list.splice(u.i+k,0,x)});undo=null;$("stUndoRow").hidden=true;save();draw();msg("Restored.")};
+$("stWclear").onclick=function(){if(!confirm("Remove every wishlist item?"))return;undo={list:S.wish,i:0,items:S.wish.slice()};S.wish.length=0;$("stUndoRow").hidden=false;save();draw();msg("Wishlist emptied.")};
+["stN","stTx","stMix"].forEach(function(i){$(i).addEventListener("input",function(){S.opt={n:+$("stN").value,tx:$("stTx").value,mix:+$("stMix").value};$("stMixV").textContent=S.opt.mix;save()})});
+$("stFind").addEventListener("input",drawSets);
+load();
+return{
+ data:function(){return{sets:S.sets,wish:S.wish,avoid:S.avoid,opt:S.opt}},
+ merge:function(d){if(!d||typeof d!=="object"||!ready)return;
+  function ok(x){return x&&typeof x.id==="string"}
+  arr(d.sets).forEach(function(s){if(ok(s)&&!find(S.sets,s.id)&&Array.isArray(s.designs))S.sets.push({id:s.id,title:str(s.title,200),t:+s.t||Date.now(),star:s.star?1:0,designs:s.designs.filter(function(x){return ok(x)&&Array.isArray(x.ch)&&Array.isArray(x.pal)&&Array.isArray(x.people)&&Array.isArray(x.from)})})});
+  ["wish","avoid"].forEach(function(k){arr(d[k]).forEach(function(w){if(ok(w)&&w.asp&&typeof w.asp==="object"&&!find(S[k],w.id))S[k].push(w)})});
+  S.sets.sort(function(x,y){return y.t-x.t});if(!cur)cur=S.sets[0]||null;save();draw()}}
+})();
 </script>
 </body>
 </html>
