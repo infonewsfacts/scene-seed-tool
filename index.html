@@ -335,7 +335,7 @@ input[type=color]{width:100%;height:34px;background:none;border:1px solid var(--
 
     <div class="card" id="exportCard">
       <div class="card-head"><span class="step">03</span><h2>Export</h2></div>
-      <label class="opt-row"><input type="checkbox" id="loopToggle"><span><strong>Seamless loop</strong> — end frame ko start frame ke saath blend karta hai, taaki reel replay par smoothly loop ho (zyada watch-time)</span></label>
+      <label class="opt-row" style="display:none"><input type="checkbox" id="loopToggle"><span><strong>Seamless loop</strong> — end frame ko start frame ke saath blend karta hai, taaki reel replay par smoothly loop ho (zyada watch-time)</span></label>
       <div class="sel-row"><span>⏱ Duration limit</span><select id="durPreset" aria-label="Duration limit"><option value="59" selected>59s — sab jagah safe</option><option value="90">90s — Reels</option><option value="180">3 min — long Shorts/Reels</option></select></div>
       <label class="opt-row"><input type="checkbox" id="loudNormToggle" checked><span><strong>Voiceover loudness normalize</strong> (~-14 LUFS) — awaaz dheemi ya clip nahi hogi. Audio dobara attach karne ki zaroorat nahi.</span></label>
       <textarea id="vidCoverText" rows="2" placeholder="Blog post title yahan likhein..."></textarea>
@@ -524,7 +524,7 @@ window.NativeFiles = (function(){
   // Output quality: pixels are rendered and recorded at 1080 wide (9:16 -> 1080x1920),
   // i.e. minimum 1080p. Drawing code keeps using the 720-wide logical units; ctx is scaled by RENDER_SCALE.
   const EXPORT_WIDTH = 1080;
-  const RENDER_SCALE = EXPORT_WIDTH / 720;
+  let RENDER_SCALE = 1;   // preview 720p; export ke time 1080p
   const VIDEO_BITRATE = 12000000;       // 12 Mbps - MediaRecorder's default (~2.5 Mbps) looks blocky at 1080p
   const AUDIO_BITRATE = 192000;
   // Devanagari-safe font stack: Hindi captions render crisp/bold on Noto Sans Devanagari
@@ -605,7 +605,7 @@ window.NativeFiles = (function(){
     if(isRecording || previewing){ this.value = String(maxTotalSeconds); return; }
     maxTotalSeconds = Number(this.value) || MAX_TOTAL_SECONDS;
     effectiveMaxSeconds = (narrationAudio.src && narrationDuration > 0)
-      ? Math.min(maxTotalSeconds, AUDIO_LEAD_PAD + narrationDuration + AUDIO_TAIL_PAD)
+      ? (AUDIO_LEAD_PAD + narrationDuration + AUDIO_TAIL_PAD)
       : maxTotalSeconds;
     if(rawClipsCache) finalizeClips(rawClipsCache);
     layoutCache = null;
@@ -726,6 +726,7 @@ window.NativeFiles = (function(){
   }
 
   function getLocalElapsed(){
+    if(narrationAudio.src && narrationDuration > 0) return narrationAudio.ended ? clips[currentClipIdx].usedDuration : Math.min(narrationAudio.currentTime, clips[currentClipIdx].usedDuration);
     const c = clips[currentClipIdx];
     if(!c) return 0;
     return Math.min((c.loopBase || 0) + video.currentTime, c.usedDuration);
@@ -873,7 +874,7 @@ window.NativeFiles = (function(){
     const narrationActive = !!narrationAudio.src && narrationDuration > 0;
     return rawClips.slice(0, 1).filter(c => c.rawDuration > 0).map(function(c){
       const used = narrationActive ? effectiveMaxSeconds : Math.min(c.rawDuration, effectiveMaxSeconds);
-      return Object.assign({}, c, { usedDuration: used, playbackRate: 1, trimmed: c.rawDuration > used + 0.02 });
+      return Object.assign({}, c, { usedDuration: used, playbackRate: (narrationActive && c.rawDuration < used) ? Math.max(0.0625, c.rawDuration / used) : 1, trimmed: c.rawDuration > used + 0.02 });
     });
   }
 
@@ -895,7 +896,7 @@ window.NativeFiles = (function(){
       nameSpan.textContent = '🎬 ' + c.name;
       const durSpan = document.createElement('span');
       durSpan.className = 'cdur';
-      durSpan.textContent = fmtTime(c.rawDuration) + (c.usedDuration > c.rawDuration + 0.02 ? ' (repeat hogi)' : c.trimmed ? ' (trim)' : '');
+      durSpan.textContent = fmtTime(c.rawDuration) + (c.usedDuration > c.rawDuration + 0.02 ? ' (slow hogi)' : c.trimmed ? ' (trim)' : '');
       const del = document.createElement('button');
       del.type = 'button'; del.className = 'focus-btn'; del.title = 'Video hatao'; del.textContent = '✕';
       del.addEventListener('click', function(){ removeClip(c.url); });
@@ -904,9 +905,9 @@ window.NativeFiles = (function(){
     });
     totalLine.style.display = displayClips.length ? 'block' : 'none';
     totalLine.innerHTML = 'Reel length: <strong>' + fmtTime(effectiveDuration) + '</strong>' + (wordTimestamps ? ' (voiceover ke hisaab se)' : '');
-    if(narrationAudio.src && narrationDuration > maxTotalSeconds + 0.5){
+    if(narrationAudio.src && narrationDuration > 180){
       lengthWarn.style.display = 'block';
-      lengthWarn.textContent = 'Audio ' + Math.round(narrationDuration) + 's ki hai, limit ' + maxTotalSeconds + 's — Export card mein Duration limit badhao, warna audio limit par cut ho jaayega.';
+      lengthWarn.textContent = 'Audio 3 minute se lambi hai, YouTube par yeh Short nahi, normal video banegi.';
     } else {
       lengthWarn.style.display = 'none';
     }
@@ -942,15 +943,7 @@ window.NativeFiles = (function(){
     video.muted = !!narrationAudio.src;
     c.loopBase = 0;
     seamStart = -1e9;
-    video.onended = function(){
-      if(c.loopBase + video.duration >= c.usedDuration - 0.03){ return; }   // timeline is over, hold the last frame
-      seamCanvas.width = video.videoWidth; seamCanvas.height = video.videoHeight;
-      seamCanvas.getContext('2d').drawImage(video, 0, 0);
-      seamStart = performance.now();
-      c.loopBase += video.duration;
-      video.currentTime = 0;
-      video.play().catch(function(){});
-    };
+    video.onended = null;   // repeat nahi: aakhri frame par ruko
     const settle = withLoadWatchdog(video, function(){
       video.removeEventListener('loadeddata', handler);
       video.currentTime = 0;
@@ -1561,8 +1554,13 @@ window.NativeFiles = (function(){
     return out;
   }
 
-  function getWords(){
+  function splitWords(){
     return stripNonSpeech(paragraphInput.value).split(/\s+/).filter(Boolean);
+  }
+  let wordsKey = null, wordsVal = [];
+  function getWords(){
+    if(paragraphInput.value !== wordsKey){ wordsKey = paragraphInput.value; wordsVal = splitWords(); }
+    return wordsVal;
   }
 
   // ---------- Auto-transcribe + exact word alignment of an attached narration track (all client-side) ----------
@@ -1582,7 +1580,13 @@ window.NativeFiles = (function(){
   function getWhisperPipeline(){
     if(!whisperPipelinePromise){
       whisperPipelinePromise = getTransformers()
-        .then(function(mod){ return mod.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en'); });
+        .then(function(mod){ return mod.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', {
+          progress_callback: function(p){
+            if(p && p.status === 'progress' && typeof p.progress === 'number' && /onnx/i.test(p.file || '')){
+              transcribeStatus.textContent = 'Speech model download ho raha hai: ' + Math.round(p.progress) + '%';
+            }
+          }
+        }); });
       whisperPipelinePromise.catch(function(){ whisperPipelinePromise = null; });
     }
     return whisperPipelinePromise;
@@ -1847,7 +1851,7 @@ window.NativeFiles = (function(){
       if(!keepScript && whisperText !== null){ paragraphInput.value = toProperCase(whisperText); paragraphInput.dispatchEvent(new Event('input')); }
       invalidateWordTimes();
 
-      effectiveMaxSeconds = Math.min(maxTotalSeconds, AUDIO_LEAD_PAD + narrationDuration + AUDIO_TAIL_PAD);
+      effectiveMaxSeconds = (AUDIO_LEAD_PAD + narrationDuration + AUDIO_TAIL_PAD);
       lastDecodedBuffer = decoded.original;
       const paddedBuffer = padAudioBuffer(decoded.original);
       narrationAudio.src = URL.createObjectURL(bufferToWav(paddedBuffer));
@@ -1932,11 +1936,11 @@ window.NativeFiles = (function(){
     // 9:16 (Shorts/Reels): caption ko UI-safe zone ke andar rakhte hain.
     // Zone fractions platform ke hisaab se PLATFORM_ZONES se aate hain (top status bar, bottom title/username/audio, right like/comment/share).
     const z = PLATFORM_ZONES[currentPlatform] || PLATFORM_ZONES.all;
-    const boxTop = Math.round(CANVAS_H * 0.50);
-    const boxBottomY = Math.round(CANVAS_H * (1 - z.bottom)) - 10;   // caption ends above the platform's bottom UI (username/title/audio)
-    const boxHeight = Math.max(Math.round(CANVAS_H * 0.18), boxBottomY - boxTop);
-    const padL = 36, padR = Math.round(CANVAS_W * z.right) + 8;      // keep clear of like/comment/share column
-    const maxLinesAllowed = 3, startFont = 68;
+    // Text hi main content hai: caption screen ke beech mein, dono taraf barabar margin
+    const boxTop = Math.round(CANVAS_H * 0.28);
+    const boxHeight = Math.round(CANVAS_H * 0.44);   // center = 50%
+    const padL = Math.round(CANVAS_W * z.right) + 4, padR = padL;
+    const maxLinesAllowed = 4, startFont = 96;
     const maxWidth = CANVAS_W - padL - padR;
     const plan = buildScreenPlan(words);
     const rawChunks = plan.screens.map(function(sc){
@@ -1948,11 +1952,12 @@ window.NativeFiles = (function(){
     let chunkLines, lineHeight, maxLines;
 
     while(fontSize >= 32){
-      ctx.font = '700 ' + fontSize + 'px ' + CANVAS_FONT_STACK;
+      ctx.font = '900 ' + fontSize + 'px ' + CANVAS_FONT_STACK;
       lineHeight = fontSize * 1.3;
       chunkLines = rawChunks.map(c => buildWordLayout(ctx, c, maxWidth));
       maxLines = chunkLines.reduce((m, lines) => Math.max(m, lines.length), 0);
-      if(maxLines <= maxLinesAllowed && maxLines * lineHeight <= boxHeight) break;
+      const fits = chunkLines.every(ls => ls.every(l => l.every(w => w.width <= maxWidth)));
+      if(fits && maxLines <= maxLinesAllowed && maxLines * lineHeight <= boxHeight) break;
       fontSize -= 4;
     }
     if(fontSize < 32) fontSize = 32;   // layout last 32px par measure hua tha
@@ -2014,7 +2019,7 @@ window.NativeFiles = (function(){
     const totalHeight = lines.length * lineHeight;
     const yStart = boxTop + (boxHeight - totalHeight)/2 + lineHeight*0.78;
 
-    ctx.font = '700 ' + fontSize + 'px ' + CANVAS_FONT_STACK;
+    ctx.font = '900 ' + fontSize + 'px ' + CANVAS_FONT_STACK;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.lineJoin = 'round';
@@ -2057,9 +2062,6 @@ window.NativeFiles = (function(){
           ctx.restore();
         } else {
           ctx.save();
-          ctx.shadowColor = 'rgba(0,0,0,0.65)';
-          ctx.shadowBlur = 10;
-          ctx.shadowOffsetY = 3;
           ctx.lineWidth = strokeW;
           ctx.strokeStyle = '#000000';
           ctx.strokeText(w.text, px, y);
@@ -2219,6 +2221,24 @@ window.NativeFiles = (function(){
     ctx.translate(-CANVAS_W/2, -CANVAS_H/2);
   }
 
+  const WATERMARK_TEXT = 'Relationship Cues';
+  function drawWatermark(){
+    ctx.save();
+    ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+    ctx.font = '800 30px ' + CANVAS_FONT_STACK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.globalAlpha = 0.75;
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+    const y = CANVAS_H * 0.17;   // upar, platform buttons aur captions se door
+    ctx.strokeText(WATERMARK_TEXT, CANVAS_W/2, y);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(WATERMARK_TEXT, CANVAS_W/2, y);
+    ctx.restore();
+  }
+
   function drawStaticFrame(){
     setupStageCtx();
     ctx.fillStyle = '#000';
@@ -2247,6 +2267,7 @@ window.NativeFiles = (function(){
     }
 
     drawProgressBar();
+    drawWatermark();
   }
 
   // ---------- Preview playback ----------
@@ -2271,9 +2292,17 @@ window.NativeFiles = (function(){
     activateClip(0, previewLoop);
   });
 
+  let lastDrawAt = 0;
+  function drawThrottled(){
+    const now = performance.now();
+    if(now - lastDrawAt < 31) return;
+    lastDrawAt = now; drawStaticFrame();
+    if(isRecording) drawCoverIfStart();
+  }
+
   function previewLoop(){
     if(!previewing) return;
-    try{ drawStaticFrame(); }catch(drawErr){ console.error('previewLoop draw error (frame skipped, loop continues):', drawErr); }
+    try{ drawThrottled(); }catch(drawErr){ console.error('previewLoop draw error (frame skipped, loop continues):', drawErr); }
     if(!loopFirstFrameCaptured){ captureLoopFirstFrame(); loopFirstFrameCaptured = true; }
     timecodeEl.textContent = fmtTime(totalElapsed()) + ' / ' + fmtTime(effectiveDuration);
 
@@ -2286,7 +2315,7 @@ window.NativeFiles = (function(){
           narrationAudio.pause();
           btnPlay.textContent = '▶ Preview';
         };
-        if(loopToggle && loopToggle.checked){
+        if(false){
           runLoopOutBlend(function(){ return previewing; }, finishPreview);
         } else {
           finishPreview();
@@ -2376,6 +2405,7 @@ window.NativeFiles = (function(){
     const audioOk = ensureAudioGraph();
     if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 
+    RENDER_SCALE = EXPORT_WIDTH / 720; applyCanvasResolution();
     const canvasStream = canvas.captureStream(30);
     let combinedStream = canvasStream;
     let audioTrackCount = 0;
@@ -2400,26 +2430,24 @@ window.NativeFiles = (function(){
 
     activateClip(0, function(){
       const cover = makeVideoCover();
-      const go = function(){
-        if(narrationAudio.src){ narrationAudio.currentTime = 0; narrationAudio.play().catch(function(){}); }
-        video.play().catch(function(){});
-        exportLoop();
-      };
-      if(!cover){ mediaRecorder.start(); go(); return; }
-      video.pause();
-      let from = 0;
-      (function hold(now){
-        const k = Math.min(canvas.width / cover.width, canvas.height / cover.height);
-        const w = cover.width * k, h = cover.height * k;
-        ctx.save(); ctx.setTransform(1,0,0,1,0,0);
-        ctx.fillStyle = '#000'; ctx.fillRect(0,0,canvas.width,canvas.height);
-        ctx.drawImage(cover, (canvas.width - w)/2, (canvas.height - h)/2, w, h);
-        ctx.restore();
-        if(!from){ from = performance.now(); mediaRecorder.start(); }
-        if(performance.now() - from < COVER_SECONDS * 1000){ rafId = requestAnimationFrame(hold); return; }
-        go();
-      })();
+      exportCover = cover;
+      if(narrationAudio.src){ narrationAudio.currentTime = 0; narrationAudio.play().catch(function(){}); }
+      video.play().catch(function(){});
+      mediaRecorder.start();
+      exportLoop();
     });
+  }
+
+  let exportCover = null;
+  function drawCoverIfStart(){
+    if(!exportCover || totalElapsed() >= COVER_SECONDS) return;
+    const k = Math.min(canvas.width / exportCover.width, canvas.height / exportCover.height);
+    const w = exportCover.width * k, h = exportCover.height * k;
+    ctx.save(); ctx.setTransform(1,0,0,1,0,0);
+    ctx.fillStyle = '#000'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(exportCover, (canvas.width - w)/2, (canvas.height - h)/2, w, h);
+    ctx.restore();
+    drawWatermark();
   }
 
   const COVER_SECONDS = 0.5;
@@ -2438,7 +2466,7 @@ window.NativeFiles = (function(){
 
   function exportLoop(){
     if(!isRecording) return;
-    try{ drawStaticFrame(); }catch(drawErr){ console.error('exportLoop draw error (frame skipped, recording continues):', drawErr); }
+    try{ drawThrottled(); }catch(drawErr){ console.error('exportLoop draw error (frame skipped, recording continues):', drawErr); }
     if(!loopFirstFrameCaptured){ captureLoopFirstFrame(); loopFirstFrameCaptured = true; }
     const elapsed = totalElapsed();
     const pct = Math.min(100, (elapsed/effectiveDuration)*100);
@@ -2448,7 +2476,7 @@ window.NativeFiles = (function(){
     const usedDur = clips[currentClipIdx].usedDuration;
     if(getLocalElapsed() >= usedDur - 0.03){
       advance(function(){ rafId = requestAnimationFrame(exportLoop); }, function(){
-        if(loopToggle && loopToggle.checked){
+        if(false){
           statusLine.textContent = 'Seamless loop blend ho raha hai...';
           runLoopOutBlend(function(){ return isRecording; }, stopExportRecording, function(p){
             progressFill.style.width = Math.min(100, 100 - (1-p)*2) + '%';
@@ -2486,7 +2514,10 @@ window.NativeFiles = (function(){
       statusLine.className = 'status-line ready';
       statusLine.textContent = 'Export complete. Final cover is video par laga hai ✅';
     }
+    RENDER_SCALE = 1; applyCanvasResolution(); drawStaticFrame();
     updateFormatNote(ext);
+    // Download turant chalu; converter sirf tab apne aap chale jab recording MP4 na ho
+    if(convertBtn && ext !== 'mp4' && /^https?:$/.test(location.protocol)) convertBtn.click();
     btnExport.disabled = false;
     btnPlay.disabled = false;
   }
@@ -2883,6 +2914,8 @@ window.NativeFiles = (function(){
     if(!lastBlob || isRecording) return;
     const inExt = lastFilename.split('.').pop();
     convertBtn.disabled = true;
+    converting = true;
+    
     statusLine.className = 'status-line';
     statusLine.textContent = 'Converter load ho raha hai (~30MB, pehli baar)...';
     try{
@@ -2894,8 +2927,12 @@ window.NativeFiles = (function(){
       });
       const inName = 'in.' + inExt;
       await ff.writeFile(inName, new Uint8Array(await lastBlob.arrayBuffer()));
-      const args = ['-i', inName, '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-profile:v', 'high', '-r', '30', '-vsync', 'cfr'];
+      // H.264 recording ho to video copy (tez), warna H.264 mein re-encode
+      const args = ['-i', inName].concat(/avc1|h264/.test(chosenMime)
+        ? ['-c:v', 'copy']
+        : ['-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-profile:v', 'high']);
       if(loudNormToggle && loudNormToggle.checked) args.push('-af', 'loudnorm=I=-14:TP=-1.5:LRA=11');
+      if(narrationAudio.src && narrationDuration > 0) args.push('-t', effectiveDuration.toFixed(3));
       args.push('-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', 'out.mp4');
       const code = await ff.exec(args);
       if(code !== 0) throw new Error('ffmpeg exit ' + code);
@@ -2904,18 +2941,21 @@ window.NativeFiles = (function(){
       lastBlob = new Blob([data.buffer], { type: 'video/mp4' });
       lastFilename = 'caption-video.mp4';
       chosenMime = 'video/mp4';
-      downloadSize.textContent = exportRes + ' · ' + (lastBlob.size / 1024 / 1024).toFixed(1) + ' MB · MP4 · 30 fps';
-      fmtNote.textContent = 'Platform-ready MP4 tayyar (H.264 + AAC, 30 fps). Ab Download dabao.';
+      downloadSize.textContent = exportRes + ' · ' + (lastBlob.size / 1024 / 1024).toFixed(1) + ' MB · MP4';
+      fmtNote.textContent = 'YouTube-ready MP4 tayyar (H.264 + AAC). Ab Download dabao.';
       convertBtn.style.display = 'none';
       progressFill.style.width = '100%';
       statusLine.className = 'status-line ready';
       statusLine.textContent = 'MP4 conversion complete.';
+      if(exportNoAudio){ statusLine.className = 'status-line error'; statusLine.textContent = 'MP4 bani hai, lekin audio record nahi hua. Chrome mein dobara export karein.'; }
     }catch(err){
       console.error('MP4 conversion failed:', err);
       statusLine.className = 'status-line error';
       statusLine.textContent = 'Converter load/run nahi hua (internet ya browser limit). Original file download karke HandBrake/CapCut se MP4 bana lo, ya Chrome/Edge latest mein export karo.';
       convertBtn.disabled = false;
     }
+    converting = false;
+    downloadBtn.disabled = false; btnExport.disabled = false;
   });
 
   // ---------- Cover: Instagram profile-grid (3:4) crop guide — preview only ----------
@@ -2924,6 +2964,53 @@ window.NativeFiles = (function(){
     const toggle = document.getElementById('cvGridToggle');
     if(!guide || !toggle) return;
     toggle.addEventListener('change', function(){ guide.classList.toggle('show', toggle.checked); });
+  })();
+
+  // ---------- Neeche chipka hua progress bar ----------
+  var converting = false;
+  (function(){
+    const box = document.createElement('div');
+    box.setAttribute('role', 'status');
+    box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9999;display:none;background:#14161c;color:#fff;border:1px solid #3EE8AE;border-radius:10px;padding:10px 12px;font:600 13px sans-serif;';
+    box.innerHTML = '<div></div><div style="height:8px;background:#333;border-radius:4px;margin:7px 0;overflow:hidden"><div style="height:100%;width:0;background:#3EE8AE;border-radius:4px"></div></div><div style="opacity:.75;font-weight:400"></div>';
+    document.body.appendChild(box);
+    const title = box.children[0], fill = box.children[1].firstChild, info = box.children[2];
+    let stage = '', since = 0, hideAt = 0, slide = 0;
+    function show(name, pct, detail){
+      box.style.display = 'block';
+      title.textContent = name + (pct === null ? '' : ' — ' + Math.round(pct) + '%');
+      if(pct === null){ slide = (slide + 12) % 80; fill.style.width = '20%'; fill.style.marginLeft = slide + '%'; }
+      else { fill.style.marginLeft = '0'; fill.style.width = pct + '%'; }
+      info.textContent = detail;
+    }
+    setInterval(function(){
+      const now = Date.now();
+      const next = transcribing ? 't' : isRecording ? 'r' : converting ? 'c' : '';
+      if(next !== stage){
+        if(!next && (stage === 'r' || stage === 'c') && lastBlob){ show('✅ Video taiyar hai', 100, 'Ab Download ya Share dabao'); hideAt = now + 6000; }
+        else if(!next) box.style.display = 'none';
+        stage = next; since = now;
+      }
+      if(!stage){ if(hideAt && now > hideAt){ box.style.display = 'none'; hideAt = 0; } return; }
+      const spent = (now - since) / 1000;
+      if(stage === 't'){
+        const msg = transcribeStatus.textContent, m = msg.match(/(\d+)%/);
+        show('1/2 Audio taiyar ho raha hai', m ? Number(m[1]) : null,
+          (navigator.onLine ? msg : 'Internet band hai. Model load karne ke liye net chalu karein.') + ' · ' + fmtTime(spent) + ' beet gaye');
+      } else if(stage === 'r'){
+        const done = totalElapsed();
+        show('2/2 Video ban rahi hai', Math.min(100, done / effectiveDuration * 100),
+          'Lagbhag ' + fmtTime(Math.max(0, effectiveDuration - done)) + ' baaki · screen on rakhein, tab na badlein');
+      } else {
+        const m = statusLine.textContent.match(/(\d+)%/), p = m ? Number(m[1]) : null;
+        show('MP4 convert ho raha hai', p,
+          p > 3 ? 'Andaazan ' + fmtTime(spent * (100 - p) / p) + ' baaki' : fmtTime(spent) + ' beet gaye');
+      }
+    }, 400);
+    downloadBtn.addEventListener('click', function(){
+      show('⬇ Download shuru kiya', 100, 'Phone ki notification / Downloads folder mein dekhein');
+      hideAt = Date.now() + 6000;
+    });
   })();
 
   drawStaticFrame();
